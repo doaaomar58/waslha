@@ -1,0 +1,11 @@
+import 'package:wasleh/features/orders/data/order_model.dart';
+
+abstract class OrderRepository {
+  Stream<List<Order>> watchOrders();
+
+  Future<Order?> getOrderByCode(String code);
+
+  Future<void> addOrder(Order order);
+
+  Future<void> updateStatus(String id, OrderStatus status);
+}
