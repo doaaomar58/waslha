@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "53260103260",
+    "project_id": "waslha-5aa5e",
+    "storage_bucket": "waslha-5aa5e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:53260103260:android:c5981896de8fa963c7c099",
+        "android_client_info": {
+          "package_name": "com.wasleh.wasleh"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAlHJUBbDzPMfHAD5LDjQi-BeHGDq3fJg8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:53260103260:android:2022608b71874a13c7c099",
+        "android_client_info": {
+          "package_name": "com.waslha.waslha"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAlHJUBbDzPMfHAD5LDjQi-BeHGDq3fJg8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:wasleh/features/admin/data/invite_model.dart';
-import 'package:wasleh/features/admin/repository/admin_repository.dart';
-import 'package:wasleh/features/auth/data/app_user.dart';
+import 'package:waslha/features/admin/data/invite_model.dart';
+import 'package:waslha/features/admin/repository/admin_repository.dart';
+import 'package:waslha/features/auth/data/app_user.dart';
 
 class AdminRepositoryImpl implements AdminRepository {
   final List<AppUser> _users = [

@@ -1,5 +1,5 @@
-import 'package:wasleh/features/driver/repository/driver_repository.dart';
-import 'package:wasleh/features/orders/data/order_model.dart';
+import 'package:waslha/features/driver/repository/driver_repository.dart';
+import 'package:waslha/features/orders/data/order_model.dart';
 
 class DriverRepositoryImpl implements DriverRepository {
   final Map<String, bool> _availability = {};
@@ -54,7 +54,11 @@ class DriverRepositoryImpl implements DriverRepository {
   }
 
   @override
-  Future<void> reportCashDifference(String orderId, int receivedAmount, String reason) async {
+  Future<void> reportCashDifference(
+    String orderId,
+    int receivedAmount,
+    String reason,
+  ) async {
     await Future.delayed(const Duration(milliseconds: 500));
   }
 }

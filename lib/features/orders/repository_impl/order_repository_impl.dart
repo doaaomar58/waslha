@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:wasleh/features/orders/data/order_model.dart';
-import 'package:wasleh/features/orders/repository/order_repository.dart';
+import 'package:waslha/features/orders/data/order_model.dart';
+import 'package:waslha/features/orders/repository/order_repository.dart';
 
 class OrderRepositoryImpl implements OrderRepository {
   final List<Order> _orders = [

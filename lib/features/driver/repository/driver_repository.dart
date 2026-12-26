@@ -1,4 +1,4 @@
-import 'package:wasleh/features/orders/data/order_model.dart';
+import 'package:waslha/features/orders/data/order_model.dart';
 
 abstract class DriverRepository {
   Future<void> setAvailable(String driverId, bool available);
@@ -11,5 +11,9 @@ abstract class DriverRepository {
 
   Future<void> confirmCashCollected(String orderId, int amount);
 
-  Future<void> reportCashDifference(String orderId, int receivedAmount, String reason);
+  Future<void> reportCashDifference(
+    String orderId,
+    int receivedAmount,
+    String reason,
+  );
 }

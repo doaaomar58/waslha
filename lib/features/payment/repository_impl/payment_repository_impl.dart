@@ -1,4 +1,4 @@
-import 'package:wasleh/features/payment/repository/payment_repository.dart';
+import 'package:waslha/features/payment/repository/payment_repository.dart';
 
 class PaymentRepositoryImpl implements PaymentRepository {
   @override
