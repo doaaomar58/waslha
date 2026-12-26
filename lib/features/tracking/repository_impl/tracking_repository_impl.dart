@@ -1,5 +1,5 @@
-import 'package:wasleh/features/tracking/data/driver_location.dart';
-import 'package:wasleh/features/tracking/repository/tracking_repository.dart';
+import 'package:waslha/features/tracking/data/driver_location.dart';
+import 'package:waslha/features/tracking/repository/tracking_repository.dart';
 
 class TrackingRepositoryImpl implements TrackingRepository {
   @override

@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:wasleh/features/warehouses/data/warehouse_model.dart';
-import 'package:wasleh/features/warehouses/repository/warehouse_repository.dart';
+import 'package:waslha/features/warehouses/data/warehouse_model.dart';
+import 'package:waslha/features/warehouses/repository/warehouse_repository.dart';
 
 class WarehouseRepositoryImpl implements WarehouseRepository {
   final List<Warehouse> _warehouses = [

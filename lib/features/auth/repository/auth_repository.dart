@@ -1,4 +1,4 @@
-import 'package:wasleh/features/auth/data/app_user.dart';
+import 'package:waslha/features/auth/data/app_user.dart';
 
 abstract class AuthRepository {
   Future<AppUser?> signInWithGoogle();

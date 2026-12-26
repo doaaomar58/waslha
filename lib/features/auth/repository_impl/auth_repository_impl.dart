@@ -1,5 +1,5 @@
-import 'package:wasleh/features/auth/data/app_user.dart';
-import 'package:wasleh/features/auth/repository/auth_repository.dart';
+import 'package:waslha/features/auth/data/app_user.dart';
+import 'package:waslha/features/auth/repository/auth_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   AppUser? _currentUser;

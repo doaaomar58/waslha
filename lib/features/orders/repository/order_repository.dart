@@ -1,4 +1,4 @@
-import 'package:wasleh/features/orders/data/order_model.dart';
+import 'package:waslha/features/orders/data/order_model.dart';
 
 abstract class OrderRepository {
   Stream<List<Order>> watchOrders();
