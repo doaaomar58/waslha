@@ -23,6 +23,7 @@ import 'package:waslha/features/tracking/repository_impl/tracking_repository_imp
 import 'package:waslha/features/warehouses/repository/warehouse_repository.dart';
 import 'package:waslha/features/warehouses/repository_impl/warehouse_repository_impl.dart';
 
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
@@ -75,6 +76,7 @@ class WaslehApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       home: const LoginView(),
+
     );
   }
 }
