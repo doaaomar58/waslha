@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:waslha/features/auth/presentation/view/invite_code_view.dart';
 import 'package:waslha/features/auth/presentation/view/manager/login_cubit/login_state.dart';
+import 'package:waslha/features/auth/presentation/view/role_navigation.dart';
 import 'package:waslha/features/auth/repository/auth_repository.dart';
 import 'package:waslha/features/auth/presentation/view/manager/login_cubit/login_cubit.dart';
 
@@ -31,6 +32,9 @@ class _LoginBody extends StatelessWidget {
               if (state is LoginFailure) {
                 ScaffoldMessenger.of(context)
                     .showSnackBar(SnackBar(content: Text(state.message)));
+              }
+              if (state is LoginSuccess) {
+                goToRoleHome(context, state.user.role);
               }
             },
             builder: (context, state) {
