@@ -1,7 +1,9 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:waslha/features/auth/data/app_user.dart';
 import 'package:waslha/features/driver/presentation/view/driver_home_view.dart';
 import 'package:waslha/features/orders/presentation/view/customer_home_view.dart';
+import 'package:waslha/features/orders/repository/order_repository.dart';
 
 void goToRoleHome(BuildContext context, UserRole role) {
   if (role == UserRole.admin) {
@@ -11,8 +13,11 @@ void goToRoleHome(BuildContext context, UserRole role) {
     return;
   }
 
-  final Widget home =
-      role == UserRole.driver ? DriverHomeView() : CustomerHomeView();
+  final Widget home = role == UserRole.driver
+      ? DriverHomeView()
+      : CustomerHomeView(
+          orderRepository: context.read<OrderRepository>(),
+        );
 
   Navigator.pushAndRemoveUntil(
     context,
