@@ -7,6 +7,7 @@ import 'package:waslha/features/admin/presentation/view/manager/roles_cubit/role
 import 'package:waslha/features/admin/presentation/view/manager/roles_cubit/roles_state.dart';
 import 'package:waslha/features/admin/repository/admin_repository.dart';
 import 'package:waslha/features/auth/data/app_user.dart';
+import 'package:waslha/features/payment/presentation/view/admin_payments_view.dart';
 
 class AdminRolesView extends StatelessWidget {
   const AdminRolesView({super.key});
@@ -27,6 +28,20 @@ class AdminRolesView extends StatelessWidget {
         child: Scaffold(
           appBar: AppBar(
             title: const Text('الأدوار والدعوات'),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.payments_outlined),
+                tooltip: 'المدفوعات',
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AdminPaymentsView(),
+                    ),
+                  );
+                },
+              ),
+            ],
             bottom: const TabBar(
               tabs: [
                 Tab(text: 'السائقين'),
