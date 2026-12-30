@@ -9,7 +9,7 @@ class OrderRepositoryImpl implements OrderRepository {
 
   CollectionReference<Map<String, dynamic>> get _orders =>
       _firestore.collection('orders');
-
+  
   @override
   Stream<List<Order>> watchOrders() async* {
     final userId = _auth.currentUser!.uid;
@@ -29,6 +29,33 @@ class OrderRepositoryImpl implements OrderRepository {
       ];
     });
   }
+  
+    @override
+  Stream<List<Order>> watchAvailableOrders() {
+    return _orders
+        .where('driverId', isNull: true)
+        .where('status', isEqualTo: OrderStatus.preparing.name)
+        .snapshots()
+        .map((snapshot) {
+          return [
+            for (final document in snapshot.docs)
+              _toOrder(document.id, document.data()),
+          ];
+        });
+  }
+
+  @override
+  Future<void> claimOrder(String id) async {
+    await _firestore.runTransaction((transaction) async {
+      final document = await transaction.get(_orders.doc(id));
+      if (document.data()!['driverId'] != null) {
+        throw Exception('أخذ سائق آخر هذا الطلب');
+      }
+      transaction.update(_orders.doc(id), {
+        'driverId': _auth.currentUser!.uid,
+      });
+    });
+  } 
 
   @override
   Future<Order?> getOrderByCode(String code) async {

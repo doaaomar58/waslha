@@ -8,4 +8,8 @@ abstract class OrderRepository {
   Future<void> addOrder(Order order);
 
   Future<void> updateStatus(String id, OrderStatus status);
+
+  Stream<List<Order>> watchAvailableOrders();
+
+  Future<void> claimOrder(String id);
 }

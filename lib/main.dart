@@ -46,8 +46,7 @@ void main() async {
           create: (_) => TrackingRepositoryImpl(),
         ),
         RepositoryProvider<DriverRepository>(
-          create: (_) => DriverRepositoryImpl(),
-        ),
+          create: (context) => DriverRepositoryImpl(context.read<OrderRepository>()),          ),
         RepositoryProvider<AdminRepository>(
           create: (_) => AdminRepositoryImpl(),
         ),

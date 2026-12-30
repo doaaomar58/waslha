@@ -12,12 +12,19 @@ import 'package:waslha/features/driver/data/driver_notification.dart';
 import 'package:waslha/features/driver/data/driver_route.dart';
 import 'package:waslha/features/driver/repository/driver_repository.dart';
 import 'package:waslha/features/orders/data/order_model.dart';
+import 'package:waslha/features/orders/repository/order_repository.dart';
 import 'package:waslha/features/tracking/data/driver_location.dart';
 
 class DriverRepositoryImpl implements DriverRepository {
+  DriverRepositoryImpl(this._orderRepository);
+
+  final OrderRepository _orderRepository;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   String _driverName = '';
-  final List<Order> _route = List<Order>.of(DriverMockData.route);
+  String? _routeDriverId;
+  List<Order> _route = [];
+  Order? _offerOrder;
+  final Set<String> _ignored = {};
   final Set<String> _checked = {};
   final Map<String, int> _received = {};
   final List<DriverNotification> _notifications = [];
@@ -33,31 +40,34 @@ class DriverRepositoryImpl implements DriverRepository {
   DriverStatus _status = DriverStatus.unavailable;
   DriverLocation? lastLocation;
   DeliveryReceipt? _receipt;
+  StreamSubscription<List<Order>>? _routeSubscription;
+  StreamSubscription<List<Order>>? _offerSubscription;
   Timer? _offerTimer;
   Timer? _waitTimer;
   Timer? _locationTimer;
   int _secondsLeft = 0;
   int _handed = 0;
-  bool _hasRoute = false;
-  bool _pickedUp = false;
 
   @override
   Stream<DriverHome> watchHome(String driverId) async* {
     final user = await _firestore.collection('users').doc(driverId).get();
     _driverName = user.data()!['name'] as String;
     await _saveAvailability(driverId, _snapshot().isAvailable);
+    _listenToRoute(driverId);
     yield _snapshot();
     yield* _home.stream;
   }
 
   @override
   Stream<DriverRoute> watchDriverRoute(String driverId) async* {
+    _listenToRoute(driverId);
     yield _routeSnapshot();
     yield* _driverRoute.stream;
   }
 
   @override
   Stream<DriverCollection> watchCollection(String driverId) async* {
+    _listenToRoute(driverId);
     yield _collectionSnapshot();
     yield* _collection.stream;
   }
@@ -70,7 +80,7 @@ class DriverRepositoryImpl implements DriverRepository {
 
   @override
   Stream<List<Order>> watchRoute(String driverId) {
-    return Stream.value(List<Order>.of(_route));
+    return _orderRepository.watchOrders();
   }
 
   @override
@@ -97,17 +107,27 @@ class DriverRepositoryImpl implements DriverRepository {
 
   @override
   Future<void> acceptOffer(String driverId) async {
-    _offerTimer?.cancel();
-    _route.add(DriverMockData.offer);
-    _pickedUp = false;
-    _change(DriverStatus.busy);
-    _driverRoute.add(_routeSnapshot());
-    _collection.add(_collectionSnapshot());
+    final order = _offerOrder;
+    if (order == null) {
+      return;
+    }
+    _stopOffers();
+    try {
+      await _orderRepository.claimOrder(order.id);
+      _change(DriverStatus.busy);
+    } catch (e) {
+      _search();
+      rethrow;
+    }
   }
 
   @override
   Future<void> ignoreOffer(String driverId) async {
-    _offerTimer?.cancel();
+    final order = _offerOrder;
+    if (order != null) {
+      _ignored.add(order.id);
+    }
+    _stopOffers();
     _change(DriverStatus.offerMissed);
     _waitTimer = Timer(Duration(seconds: 4), _search);
   }
@@ -130,8 +150,9 @@ class DriverRepositoryImpl implements DriverRepository {
     if (_pending.any((order) => !_checked.contains(order.id))) {
       throw Exception('علّمي كل الطرود أولاً');
     }
-    _pickedUp = true;
-    _driverRoute.add(_routeSnapshot());
+    for (final order in _pending) {
+      await _orderRepository.updateStatus(order.id, OrderStatus.delivering);
+    }
   }
 
   @override
@@ -141,10 +162,10 @@ class DriverRepositoryImpl implements DriverRepository {
   }
 
   @override
-  Future<void> confirmDelivery(String orderId) async => _finish(orderId, 0);
+  Future<void> confirmDelivery(String orderId) => _finish(orderId, 0);
 
   @override
-  Future<void> confirmCashCollected(String orderId, int amount) async =>
+  Future<void> confirmCashCollected(String orderId, int amount) =>
       _finish(orderId, amount);
 
   @override
@@ -168,7 +189,7 @@ class DriverRepositoryImpl implements DriverRepository {
       ),
     );
     _notify('أُرسل تنبيه للأدمن', '${order.code} · $reason');
-    _finish(orderId, receivedAmount);
+    await _finish(orderId, receivedAmount);
   }
 
   @override
@@ -206,12 +227,53 @@ class DriverRepositoryImpl implements DriverRepository {
   List<Order> get _pending =>
       _route.where((order) => !_received.containsKey(order.id)).toList();
 
-  List<Order> get _cashOrders => _route
-      .where((order) => !DriverMockData.paidOrderIds.contains(order.id))
-      .toList();
+  bool get _pickedUp =>
+      _route.isNotEmpty &&
+      _pending.every((order) => order.status == OrderStatus.delivering);
 
   int _cashInHand() =>
       _received.values.fold<int>(0, (total, value) => total + value) - _handed;
+
+  void _listenToRoute(String driverId) {
+    if (_routeDriverId == driverId) {
+      return;
+    }
+    _routeDriverId = driverId;
+    _routeSubscription?.cancel();
+    _route = [];
+    _ignored.clear();
+    _checked.clear();
+    _received.clear();
+    _notifications.clear();
+    _receipt = null;
+    _handed = 0;
+    _routeSubscription = _orderRepository.watchOrders().listen(
+      _updateRoute,
+      onError: (_) => _routeDriverId = null,
+    );
+  }
+
+  void _updateRoute(List<Order> orders) {
+    _route = orders.where((order) {
+      return order.status == OrderStatus.preparing ||
+          order.status == OrderStatus.delivering ||
+          _received.containsKey(order.id);
+    }).toList();
+    _route.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+    final isSearching =
+        _status == DriverStatus.searching ||
+        _status == DriverStatus.offer ||
+        _status == DriverStatus.offerMissed;
+    if (_pending.isNotEmpty && isSearching) {
+      _stopOffers();
+      _status = DriverStatus.busy;
+    }
+
+    _home.add(_snapshot());
+    _driverRoute.add(_routeSnapshot());
+    _collection.add(_collectionSnapshot());
+  }
 
   Future<void> _saveAvailability(String driverId, bool available) async {
     await _firestore.collection('users').doc(driverId).update({
@@ -219,7 +281,7 @@ class DriverRepositoryImpl implements DriverRepository {
     });
   }
 
-  void _finish(String orderId, int received) {
+  Future<void> _finish(String orderId, int received) async {
     if (_received.containsKey(orderId)) {
       return;
     }
@@ -235,6 +297,10 @@ class DriverRepositoryImpl implements DriverRepository {
     _home.add(_snapshot());
     _driverRoute.add(_routeSnapshot());
     _collection.add(_collectionSnapshot());
+    await _orderRepository.updateStatus(orderId, OrderStatus.delivered);
+    if (_pending.isEmpty && _status == DriverStatus.busy) {
+      _search();
+    }
   }
 
   void _notify(String title, String body) {
@@ -285,19 +351,35 @@ class DriverRepositoryImpl implements DriverRepository {
   }
 
   void _search() {
-    _change(DriverStatus.searching);
-    _waitTimer = Timer(Duration(seconds: 3), _showOffer);
-  }
-
-  void _showOffer() {
-    _hasRoute = true;
-    if (_route.any((order) => order.id == DriverMockData.offer.id)) {
+    _stopOffers();
+    if (_pending.isNotEmpty) {
       _change(DriverStatus.busy);
       return;
     }
+    _change(DriverStatus.searching);
+    _offerSubscription = _orderRepository.watchAvailableOrders().listen(
+      _showOffer,
+    );
+  }
+
+  void _showOffer(List<Order> orders) {
+    final available = orders.where((order) => !_ignored.contains(order.id));
+    final shown = _offerOrder;
+    if (shown != null) {
+      if (available.any((order) => order.id == shown.id)) {
+        return;
+      }
+      _offerTimer?.cancel();
+      _offerOrder = null;
+      _change(DriverStatus.searching);
+    }
+    if (available.isEmpty) {
+      return;
+    }
+    _offerOrder = available.first;
     _secondsLeft = DriverMockData.offerSeconds;
     _change(DriverStatus.offer);
-    _notify('طلب جديد', DriverMockData.offer.code);
+    _notify('طلب جديد', available.first.code);
     _offerTimer = Timer.periodic(Duration(seconds: 1), (_) {
       _secondsLeft--;
       if (_secondsLeft <= 0) {
@@ -308,9 +390,15 @@ class DriverRepositoryImpl implements DriverRepository {
     });
   }
 
-  void _stopTimers() {
+  void _stopOffers() {
+    _offerSubscription?.cancel();
     _offerTimer?.cancel();
     _waitTimer?.cancel();
+    _offerOrder = null;
+  }
+
+  void _stopTimers() {
+    _stopOffers();
     _locationTimer?.cancel();
   }
 
@@ -326,21 +414,23 @@ class DriverRepositoryImpl implements DriverRepository {
       isAvailable:
           _status != DriverStatus.unavailable &&
           _status != DriverStatus.locationOff,
-      offer: _status == DriverStatus.offer ? _offer() : null,
-      summary: _hasRoute ? _summary() : null,
+      offer: _status == DriverStatus.offer && _offerOrder != null
+          ? _offer(_offerOrder!)
+          : null,
+      summary: _route.isNotEmpty ? _summary() : null,
     );
   }
 
-  OrderOffer _offer() {
+  OrderOffer _offer(Order order) {
     final minutes = (_secondsLeft ~/ 60).toString().padLeft(2, '0');
     final seconds = (_secondsLeft % 60).toString().padLeft(2, '0');
     return OrderOffer(
-      code: DriverMockData.offer.code,
-      amount: DriverMockData.offer.amount,
-      isUrgent: DriverMockData.offer.deliveryType == DeliveryType.urgent,
+      code: order.code,
+      amount: order.amount,
+      isUrgent: order.deliveryType == DeliveryType.urgent,
       from: DriverMockData.offerFrom,
-      to: DriverMockData.offerTo,
-      details: DriverMockData.offerDetails,
+      to: order.address ?? 'العنوان لم يحدد بعد',
+      details: order.customerName,
       timeLeft: '$minutes:$seconds',
       progress: _secondsLeft / DriverMockData.offerSeconds,
     );
@@ -348,7 +438,7 @@ class DriverRepositoryImpl implements DriverRepository {
 
   RouteSummary _summary() {
     final done = _received.length;
-    final cash = _cashOrders.fold<int>(0, (total, o) => total + o.amount);
+    final cash = _route.fold<int>(0, (total, o) => total + o.amount);
     return RouteSummary(
       title: 'استلام + ${_route.length} توصيلات',
       doneText: '$done من ${_route.length}',
@@ -358,20 +448,18 @@ class DriverRepositoryImpl implements DriverRepository {
   }
 
   DriverCollection _collectionSnapshot() {
-    final collected = _cashOrders
+    final collected = _route
         .where((order) => _received.containsKey(order.id))
         .length;
     return DriverCollection(
       cashInHand: _cashInHand(),
-      summaryText: 'محصّل $collected من ${_cashOrders.length} توصيلات نقدية',
-      remaining: _pending
-          .where((order) => !DriverMockData.paidOrderIds.contains(order.id))
-          .fold<int>(0, (total, order) => total + order.amount),
+      summaryText: 'محصّل $collected من ${_route.length} توصيلات نقدية',
+      remaining: _pending.fold<int>(0, (total, order) => total + order.amount),
       canHandover: _cashInHand() > 0,
       reasons: DriverMockData.differenceReasons,
       receipt: _receipt,
       items: [
-        for (final order in _cashOrders)
+        for (final order in _route)
           CollectionItem(
             code: order.code,
             customerName: order.customerName,
@@ -403,30 +491,31 @@ class DriverRepositoryImpl implements DriverRepository {
           Parcel(
             orderId: order.id,
             code: order.code,
-            subtitle:
-                '${order.customerName} · ${DriverMockData.places[order.id]!.$1}',
+            subtitle: '${order.customerName} · ${_address(order)}',
             isChecked: _checked.contains(order.id),
           ),
       ],
       checkedText:
           '${_pending.where((o) => _checked.contains(o.id)).length} من ${_pending.length}',
-      canConfirm: _pending.every((order) => _checked.contains(order.id)),
+      canConfirm:
+          _pending.isNotEmpty &&
+          _pending.every((order) => _checked.contains(order.id)),
       isPickedUp: _pickedUp,
       current: _current(),
     );
   }
 
+  String _address(Order order) => order.address ?? 'بدون عنوان';
+
   RouteStop _stop(int index, Order order) {
-    final place = DriverMockData.places[order.id]!;
-    final isPaid = DriverMockData.paidOrderIds.contains(order.id);
     return RouteStop(
       number: '${index + 1}',
-      title: '${order.customerName} · ${place.$1}',
+      title: '${order.customerName} · ${_address(order)}',
       subtitle: order.code,
-      badge: isPaid ? 'مدفوع' : 'كاش ${MoneyFormatter.format(order.amount)}',
+      badge: 'كاش ${MoneyFormatter.format(order.amount)}',
       phone: order.customerPhone,
-      latitude: place.$2,
-      longitude: place.$3,
+      latitude: order.latitude ?? DriverMockData.warehouse.$1,
+      longitude: order.longitude ?? DriverMockData.warehouse.$2,
       state: _received.containsKey(order.id)
           ? StopState.done
           : _pickedUp && order.id == _pending.first.id
@@ -440,15 +529,12 @@ class DriverRepositoryImpl implements DriverRepository {
       return null;
     }
     final order = _pending.first;
-    final isPaid = DriverMockData.paidOrderIds.contains(order.id);
     return CurrentDelivery(
       orderId: order.id,
       title: '${order.customerName} · ${order.code}',
       amount: order.amount,
-      isPaid: isPaid,
-      actionLabel: isPaid
-          ? 'وصلت · تأكيد التسليم'
-          : 'وصلت · تحصيل ${MoneyFormatter.format(order.amount)}',
+      isPaid: false,
+      actionLabel: 'وصلت · تحصيل ${MoneyFormatter.format(order.amount)}',
     );
   }
 }
