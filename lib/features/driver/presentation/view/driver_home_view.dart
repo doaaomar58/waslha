@@ -16,7 +16,7 @@ import 'package:waslha/features/driver/repository/driver_repository.dart';
 class DriverHomeView extends StatefulWidget {
   final String driverId;
 
-  DriverHomeView({super.key, this.driverId = 'd1'});
+  const DriverHomeView({super.key, this.driverId = 'd1'});
 
   @override
   State<DriverHomeView> createState() => _DriverHomeViewState();

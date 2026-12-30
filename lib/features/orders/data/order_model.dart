@@ -20,6 +20,11 @@ class Order {
   final DeliveryType deliveryType;
   final OrderStatus status;
   final DateTime createdAt;
+  final String? customerId;
+  final String? driverId;
+  final String? address;
+  final double? latitude;
+  final double? longitude;
 
   const Order({
     required this.id,
@@ -30,5 +35,10 @@ class Order {
     required this.deliveryType,
     required this.status,
     required this.createdAt,
+    this.customerId,
+    this.driverId,
+    this.address,
+    this.latitude,
+    this.longitude,
   });
 }

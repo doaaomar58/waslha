@@ -9,7 +9,7 @@ class AccountView extends StatelessWidget {
   final String name;
   final VoidCallback onCollection;
 
-  AccountView({super.key, required this.name, required this.onCollection});
+  const AccountView({super.key, required this.name, required this.onCollection});
 
   @override
   Widget build(BuildContext context) {

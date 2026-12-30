@@ -11,7 +11,7 @@ class DriverHeader extends StatelessWidget {
   final String name;
   final bool isAvailable;
 
-  DriverHeader({super.key, required this.name, required this.isAvailable});
+  const DriverHeader({super.key, required this.name, required this.isAvailable});
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +38,7 @@ class DriverHeader extends StatelessWidget {
 class RouteSummaryCard extends StatelessWidget {
   final RouteSummary summary;
 
-  RouteSummaryCard({super.key, required this.summary});
+  const RouteSummaryCard({super.key, required this.summary});
 
   @override
   Widget build(BuildContext context) {

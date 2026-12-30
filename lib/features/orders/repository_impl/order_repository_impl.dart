@@ -1,87 +1,94 @@
-import 'dart:async';
-
+import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
+import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:waslha/features/orders/data/order_model.dart';
 import 'package:waslha/features/orders/repository/order_repository.dart';
 
 class OrderRepositoryImpl implements OrderRepository {
-  final List<Order> _orders = [
-    Order(
-      id: '1',
-      code: 'TKA-4821',
-      customerName: 'ليلى',
-      customerPhone: '+963900000001',
-      amount: 45000,
-      deliveryType: DeliveryType.normal,
-      status: OrderStatus.delivering,
-      createdAt: DateTime(2026, 12, 24, 15, 40),
-    ),
-    Order(
-      id: '2',
-      code: 'TKA-4822',
-      customerName: 'خالد',
-      customerPhone: '+963900000002',
-      amount: 38000,
-      deliveryType: DeliveryType.normal,
-      status: OrderStatus.delivered,
-      createdAt: DateTime(2026, 12, 24, 12, 10),
-    ),
-    Order(
-      id: '3',
-      code: 'TKA-4830',
-      customerName: 'نور',
-      customerPhone: '+963900000003',
-      amount: 67500,
-      deliveryType: DeliveryType.urgent,
-      status: OrderStatus.preparing,
-      createdAt: DateTime(2026, 12, 25, 9, 5),
-    ),
-  ];
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final firebase_auth.FirebaseAuth _auth = firebase_auth.FirebaseAuth.instance;
 
-  final StreamController<List<Order>> _controller =
-      StreamController<List<Order>>.broadcast();
+  CollectionReference<Map<String, dynamic>> get _orders =>
+      _firestore.collection('orders');
 
   @override
   Stream<List<Order>> watchOrders() async* {
-    yield List<Order>.of(_orders);
-    yield* _controller.stream;
+    final userId = _auth.currentUser!.uid;
+    final role = await _loadRole(userId);
+    Query<Map<String, dynamic>> query = _orders;
+
+    if (role == 'customer') {
+      query = _orders.where('customerId', isEqualTo: userId);
+    } else if (role == 'driver') {
+      query = _orders.where('driverId', isEqualTo: userId);
+    }
+
+    yield* query.snapshots().map((snapshot) {
+      return [
+        for (final document in snapshot.docs)
+          _toOrder(document.id, document.data()),
+      ];
+    });
   }
 
   @override
   Future<Order?> getOrderByCode(String code) async {
-    final matches = _orders.where((order) => order.code == code).toList();
-    if (matches.isEmpty) {
+    final document = await _orders.doc(code).get();
+    final data = document.data();
+    if (data == null) {
       return null;
     }
-    return matches.first;
+
+    final userId = _auth.currentUser!.uid;
+    if (data['customerId'] == null && await _loadRole(userId) == 'customer') {
+      await _orders.doc(code).update({'customerId': userId});
+      data['customerId'] = userId;
+    }
+
+    return _toOrder(code, data);
   }
 
   @override
   Future<void> addOrder(Order order) async {
-    _orders.add(order);
-    _emit();
+    await _orders.doc(order.code).set({
+      'customerName': order.customerName,
+      'customerPhone': order.customerPhone,
+      'amount': order.amount,
+      'deliveryType': order.deliveryType.name,
+      'status': order.status.name,
+      'createdAt': Timestamp.fromDate(order.createdAt),
+      'customerId': order.customerId,
+      'driverId': order.driverId,
+      'address': order.address,
+      'latitude': order.latitude,
+      'longitude': order.longitude,
+    });
   }
 
   @override
   Future<void> updateStatus(String id, OrderStatus status) async {
-    final index = _orders.indexWhere((order) => order.id == id);
-    if (index == -1) {
-      throw Exception('Order not found');
-    }
-    final old = _orders[index];
-    _orders[index] = Order(
-      id: old.id,
-      code: old.code,
-      customerName: old.customerName,
-      customerPhone: old.customerPhone,
-      amount: old.amount,
-      deliveryType: old.deliveryType,
-      status: status,
-      createdAt: old.createdAt,
-    );
-    _emit();
+    await _orders.doc(id).update({'status': status.name});
   }
 
-  void _emit() {
-    _controller.add(List<Order>.of(_orders));
+  Future<String> _loadRole(String userId) async {
+    final document = await _firestore.collection('users').doc(userId).get();
+    return document.data()!['role'] as String;
+  }
+
+  Order _toOrder(String code, Map<String, dynamic> data) {
+    return Order(
+      id: code,
+      code: code,
+      customerName: data['customerName'] as String,
+      customerPhone: data['customerPhone'] as String,
+      amount: (data['amount'] as num).toInt(),
+      deliveryType: DeliveryType.values.byName(data['deliveryType'] as String),
+      status: OrderStatus.values.byName(data['status'] as String),
+      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      customerId: data['customerId'] as String?,
+      driverId: data['driverId'] as String?,
+      address: data['address'] as String?,
+      latitude: (data['latitude'] as num?)?.toDouble(),
+      longitude: (data['longitude'] as num?)?.toDouble(),
+    );
   }
 }

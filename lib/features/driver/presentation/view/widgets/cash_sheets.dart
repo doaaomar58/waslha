@@ -27,7 +27,7 @@ class CashSheet extends StatefulWidget {
   final CurrentDelivery delivery;
   final List<String> reasons;
 
-  CashSheet({
+  const CashSheet({
     super.key,
     required this.cubit,
     required this.delivery,

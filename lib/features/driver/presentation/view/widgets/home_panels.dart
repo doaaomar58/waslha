@@ -9,7 +9,7 @@ import 'package:waslha/features/driver/presentation/view/widgets/unavailable_pan
 class HomePanel extends StatelessWidget {
   final DriverHome home;
 
-  HomePanel({super.key, required this.home});
+  const HomePanel({super.key, required this.home});
 
   @override
   Widget build(BuildContext context) {

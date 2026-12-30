@@ -18,7 +18,7 @@ import 'package:waslha/features/driver/repository/driver_repository.dart';
 class RouteView extends StatelessWidget {
   final String driverId;
 
-  RouteView({super.key, required this.driverId});
+  const RouteView({super.key, required this.driverId});
 
   @override
   Widget build(BuildContext context) {

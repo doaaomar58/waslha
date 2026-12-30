@@ -6,7 +6,7 @@ import 'package:waslha/features/driver/data/driver_collection.dart';
 class DeliverySuccessView extends StatelessWidget {
   final DeliveryReceipt receipt;
 
-  DeliverySuccessView({super.key, required this.receipt});
+  const DeliverySuccessView({super.key, required this.receipt});
 
   @override
   Widget build(BuildContext context) {

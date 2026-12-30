@@ -83,14 +83,31 @@ class AuthFirebaseRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<UserRole?> checkInviteCode(String code) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (code == 'DRV-7H2K9Q') {
-      return UserRole.driver;
-    }
-    if (code == 'ADM-4K8D2W') {
-      return UserRole.admin;
-    }
+Future<UserRole?> checkInviteCode(String code) async {
+  if (code.isEmpty) {
     return null;
   }
+
+  final user = await currentUser() ?? await signInWithGoogle();
+  if (user == null) {
+    return null;
+  }
+
+  final invite = _firestore.collection('invites').doc(code);
+  final data = (await invite.get()).data();
+  if (data == null || data['used'] == true) {
+    return null;
+  }
+
+  final role = UserRole.values.byName(data['role'] as String);
+  final batch = _firestore.batch();
+  batch.update(_firestore.collection('users').doc(user.id), {
+    'role': role.name,
+    'inviteCode': code,
+  });
+  batch.update(invite, {'used': true, 'usedBy': user.id});
+  await batch.commit();
+
+  return role;
+}
 }
