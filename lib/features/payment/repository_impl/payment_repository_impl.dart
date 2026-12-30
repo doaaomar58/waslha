@@ -7,11 +7,13 @@ import 'package:waslha/features/payment/repository/payment_repository.dart';
 class PaymentRepositoryImpl implements PaymentRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  @override
+   @override
   Future<void> createCashPayment(String orderId, int amount) async {
-    final order = await _firestore.collection('orders').doc(orderId).get();
+    final orderDocument = _firestore.collection('orders').doc(orderId);
+    final order = await orderDocument.get();
+    final batch = _firestore.batch();
 
-    await _firestore.collection('payments').doc(orderId).set({
+    batch.set(_firestore.collection('payments').doc(orderId), {
       'customerId': FirebaseAuth.instance.currentUser!.uid,
       'customerName': order.data()!['customerName'],
       'driverId': order.data()!['driverId'],
@@ -21,6 +23,9 @@ class PaymentRepositoryImpl implements PaymentRepository {
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
+    batch.update(orderDocument, {'status': 'preparing'});
+
+    await batch.commit();
   }
 
   @override
@@ -77,8 +82,8 @@ class PaymentRepositoryImpl implements PaymentRepository {
 
     for (final document in snapshot.docs) {
       final data = document.data();
-      final amount = (data['amount'] as num).toInt();
-      final method = PaymentMethod.values.byName(data['method'] as String);
+      final amount =
+          ((data['collectedAmount'] ?? data['amount']) as num).toInt();      final method = PaymentMethod.values.byName(data['method'] as String);
       final status = PaymentStatus.values.byName(data['status'] as String);
       final isToday = _isToday(data['updatedAt'] as Timestamp?);
 

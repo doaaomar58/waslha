@@ -13,6 +13,7 @@ import 'package:waslha/features/driver/data/driver_route.dart';
 import 'package:waslha/features/driver/repository/driver_repository.dart';
 import 'package:waslha/features/orders/data/order_model.dart';
 import 'package:waslha/features/orders/repository/order_repository.dart';
+import 'package:waslha/features/payment/data/payment_model.dart';
 import 'package:waslha/features/tracking/data/driver_location.dart';
 
 class DriverRepositoryImpl implements DriverRepository {
@@ -27,6 +28,7 @@ class DriverRepositoryImpl implements DriverRepository {
   final Set<String> _ignored = {};
   final Set<String> _checked = {};
   final Map<String, int> _received = {};
+  final Map<String, int> _collected = {};
   final List<DriverNotification> _notifications = [];
   final StreamController<DriverHome> _home =
       StreamController<DriverHome>.broadcast();
@@ -42,11 +44,11 @@ class DriverRepositoryImpl implements DriverRepository {
   DeliveryReceipt? _receipt;
   StreamSubscription<List<Order>>? _routeSubscription;
   StreamSubscription<List<Order>>? _offerSubscription;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _cashSubscription;
   Timer? _offerTimer;
   Timer? _waitTimer;
   Timer? _locationTimer;
   int _secondsLeft = 0;
-  int _handed = 0;
 
   @override
   Stream<DriverHome> watchHome(String driverId) async* {
@@ -165,8 +167,10 @@ class DriverRepositoryImpl implements DriverRepository {
   Future<void> confirmDelivery(String orderId) => _finish(orderId, 0);
 
   @override
-  Future<void> confirmCashCollected(String orderId, int amount) =>
-      _finish(orderId, amount);
+  Future<void> confirmCashCollected(String orderId, int amount) async {
+    await _collectPayment(orderId, amount);
+    await _finish(orderId, amount);
+  }
 
   @override
   Future<void> reportCashDifference(
@@ -175,12 +179,13 @@ class DriverRepositoryImpl implements DriverRepository {
     String reason,
   ) async {
     final order = _route.firstWhere((order) => order.id == orderId);
-    if (receivedAmount < 0 || receivedAmount >= order.amount) {
+    if (receivedAmount < 0 || receivedAmount >= _due(order)) {
       throw Exception('أدخلي مبلغاً أقل من المطلوب');
     }
     if (reason.isEmpty) {
       throw Exception('اختاري السبب');
     }
+    await _collectPayment(orderId, receivedAmount);
     DriverMockServer.alerts.add(
       AdminAlert(
         orderCode: order.code,
@@ -194,8 +199,7 @@ class DriverRepositoryImpl implements DriverRepository {
 
   @override
   Future<void> handoverCash(String driverId) async {
-    _handed += _cashInHand();
-    _collection.add(_collectionSnapshot());
+    _notify('سلّم المبلغ للأدمن', 'بيتحدث رصيدك بعد تأكيد الأدمن');
   }
 
   @override
@@ -232,7 +236,14 @@ class DriverRepositoryImpl implements DriverRepository {
       _pending.every((order) => order.status == OrderStatus.delivering);
 
   int _cashInHand() =>
-      _received.values.fold<int>(0, (total, value) => total + value) - _handed;
+      _collected.values.fold<int>(0, (total, value) => total + value);
+
+  int _due(Order order) {
+    if (order.deliveryType == DeliveryType.urgent) {
+      return order.amount * 3 ~/ 2;
+    }
+    return order.amount;
+  }
 
   void _listenToRoute(String driverId) {
     if (_routeDriverId == driverId) {
@@ -240,17 +251,46 @@ class DriverRepositoryImpl implements DriverRepository {
     }
     _routeDriverId = driverId;
     _routeSubscription?.cancel();
+    _cashSubscription?.cancel();
     _route = [];
     _ignored.clear();
     _checked.clear();
     _received.clear();
+    _collected.clear();
     _notifications.clear();
     _receipt = null;
-    _handed = 0;
     _routeSubscription = _orderRepository.watchOrders().listen(
       _updateRoute,
       onError: (_) => _routeDriverId = null,
     );
+    _cashSubscription = _firestore
+        .collection('payments')
+        .where('driverId', isEqualTo: driverId)
+        .where('status', isEqualTo: PaymentStatus.collected.name)
+        .snapshots()
+        .listen(_updateCash, onError: (_) => _routeDriverId = null);
+  }
+
+  void _updateCash(QuerySnapshot<Map<String, dynamic>> snapshot) {
+    _collected.clear();
+    for (final document in snapshot.docs) {
+      final amount = document.data()['collectedAmount'] as num;
+      _collected[document.id] = amount.toInt();
+    }
+    _collection.add(_collectionSnapshot());
+  }
+
+  Future<void> _collectPayment(String orderId, int amount) async {
+    try {
+      await _firestore.collection('payments').doc(orderId).update({
+        'status': PaymentStatus.collected.name,
+        'driverId': _routeDriverId,
+        'collectedAmount': amount,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } on FirebaseException {
+      throw Exception('تعذر تسجيل القبض، تأكد أن الزبون اختار الكاش');
+    }
   }
 
   void _updateRoute(List<Order> orders) {
@@ -426,7 +466,7 @@ class DriverRepositoryImpl implements DriverRepository {
     final seconds = (_secondsLeft % 60).toString().padLeft(2, '0');
     return OrderOffer(
       code: order.code,
-      amount: order.amount,
+      amount: _due(order),
       isUrgent: order.deliveryType == DeliveryType.urgent,
       from: DriverMockData.offerFrom,
       to: order.address ?? 'العنوان لم يحدد بعد',
@@ -438,7 +478,7 @@ class DriverRepositoryImpl implements DriverRepository {
 
   RouteSummary _summary() {
     final done = _received.length;
-    final cash = _route.fold<int>(0, (total, o) => total + o.amount);
+    final cash = _route.fold<int>(0, (total, o) => total + _due(o));
     return RouteSummary(
       title: 'استلام + ${_route.length} توصيلات',
       doneText: '$done من ${_route.length}',
@@ -454,7 +494,7 @@ class DriverRepositoryImpl implements DriverRepository {
     return DriverCollection(
       cashInHand: _cashInHand(),
       summaryText: 'محصّل $collected من ${_route.length} توصيلات نقدية',
-      remaining: _pending.fold<int>(0, (total, order) => total + order.amount),
+      remaining: _pending.fold<int>(0, (total, order) => total + _due(order)),
       canHandover: _cashInHand() > 0,
       reasons: DriverMockData.differenceReasons,
       receipt: _receipt,
@@ -463,7 +503,7 @@ class DriverRepositoryImpl implements DriverRepository {
           CollectionItem(
             code: order.code,
             customerName: order.customerName,
-            amount: _received[order.id] ?? order.amount,
+            amount: _received[order.id] ?? _due(order),
             isCollected: _received.containsKey(order.id),
           ),
       ],
@@ -512,7 +552,7 @@ class DriverRepositoryImpl implements DriverRepository {
       number: '${index + 1}',
       title: '${order.customerName} · ${_address(order)}',
       subtitle: order.code,
-      badge: 'كاش ${MoneyFormatter.format(order.amount)}',
+      badge: 'كاش ${MoneyFormatter.format(_due(order))}',
       phone: order.customerPhone,
       latitude: order.latitude ?? DriverMockData.warehouse.$1,
       longitude: order.longitude ?? DriverMockData.warehouse.$2,
@@ -532,9 +572,9 @@ class DriverRepositoryImpl implements DriverRepository {
     return CurrentDelivery(
       orderId: order.id,
       title: '${order.customerName} · ${order.code}',
-      amount: order.amount,
+      amount: _due(order),
       isPaid: false,
-      actionLabel: 'وصلت · تحصيل ${MoneyFormatter.format(order.amount)}',
+      actionLabel: 'وصلت · تحصيل ${MoneyFormatter.format(_due(order))}',
     );
   }
 }

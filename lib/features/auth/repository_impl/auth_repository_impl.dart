@@ -7,10 +7,11 @@ import 'package:waslha/features/auth/repository/auth_repository.dart';
 class AuthRepositoryImpl implements AuthRepository {
   final firebase_auth.FirebaseAuth _firebaseAuth =
       firebase_auth.FirebaseAuth.instance;
-  
-    String get currentUserId => firebase_auth.FirebaseAuth.instance.currentUser!.uid;
+  @override
+  String get currentUserId =>
+      firebase_auth.FirebaseAuth.instance.currentUser!.uid;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  
+
   Future<AppUser> _loadUser(firebase_auth.User user) async {
     final document = _firestore.collection('users').doc(user.uid);
     final snapshot = await document.get();
@@ -84,31 +85,31 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-Future<UserRole?> checkInviteCode(String code) async {
-  if (code.isEmpty) {
-    return null;
+  Future<UserRole?> checkInviteCode(String code) async {
+    if (code.isEmpty) {
+      return null;
+    }
+
+    final user = await currentUser() ?? await signInWithGoogle();
+    if (user == null) {
+      return null;
+    }
+
+    final invite = _firestore.collection('invites').doc(code);
+    final data = (await invite.get()).data();
+    if (data == null || data['used'] == true) {
+      return null;
+    }
+
+    final role = UserRole.values.byName(data['role'] as String);
+    final batch = _firestore.batch();
+    batch.update(_firestore.collection('users').doc(user.id), {
+      'role': role.name,
+      'inviteCode': code,
+    });
+    batch.update(invite, {'used': true, 'usedBy': user.id});
+    await batch.commit();
+
+    return role;
   }
-
-  final user = await currentUser() ?? await signInWithGoogle();
-  if (user == null) {
-    return null;
-  }
-
-  final invite = _firestore.collection('invites').doc(code);
-  final data = (await invite.get()).data();
-  if (data == null || data['used'] == true) {
-    return null;
-  }
-
-  final role = UserRole.values.byName(data['role'] as String);
-  final batch = _firestore.batch();
-  batch.update(_firestore.collection('users').doc(user.id), {
-    'role': role.name,
-    'inviteCode': code,
-  });
-  batch.update(invite, {'used': true, 'usedBy': user.id});
-  await batch.commit();
-
-  return role;
-}
 }
