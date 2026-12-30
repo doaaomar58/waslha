@@ -2,6 +2,41 @@ import 'package:material_ui/material_ui.dart';
 import 'package:waslha/core/theme/app_theme.dart';
 import 'package:waslha/core/utils/money_formatter.dart';
 
+BoxDecoration whiteCardDecoration(Color borderColor) {
+  return BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(24),
+    border: Border.all(color: borderColor, width: 2),
+    boxShadow: [
+      BoxShadow(
+        color: AppColors.ink.withValues(alpha: 0.05),
+        blurRadius: 16,
+        offset: const Offset(0, 6),
+      ),
+    ],
+  );
+}
+
+class IconBox extends StatelessWidget {
+  const IconBox({super.key, required this.icon, required this.isActive});
+
+  final IconData icon;
+  final bool isActive;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        color: isActive ? AppColors.orangeSoft : AppColors.background,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Icon(icon, color: isActive ? AppColors.orange : AppColors.muted),
+    );
+  }
+}
+
 class AmountCard extends StatelessWidget {
   const AmountCard({
     super.key,
@@ -18,13 +53,13 @@ class AmountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const muted = TextStyle(color: Colors.white70);
+    const muted = TextStyle(color: Colors.white70, fontSize: 13);
 
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColors.ink,
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -33,9 +68,23 @@ class AmountCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text('المبلغ المطلوب', style: muted),
-              Chip(label: Text(orderId)),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.darkSurface,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  orderId,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                ),
+              ),
             ],
           ),
+          const SizedBox(height: 8),
           Text(
             MoneyFormatter.format(amount),
             style: const TextStyle(
@@ -69,16 +118,36 @@ class AddressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: Colors.white,
-      child: ListTile(
-        leading: const Icon(Icons.location_on_outlined, color: AppColors.orange),
-        title: const Text(
-          'التوصيل إلى',
-          style: TextStyle(color: AppColors.muted, fontSize: 12),
-        ),
-        subtitle: Text(address),
-        trailing: TextButton(onPressed: onEdit, child: const Text('تعديل')),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: whiteCardDecoration(Colors.white),
+      child: Row(
+        children: [
+          const IconBox(icon: Icons.location_on_outlined, isActive: true),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'التوصيل إلى',
+                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                ),
+                Text(
+                  address,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ),
+          GestureDetector(
+            onTap: onEdit,
+            child: const Text(
+              'تعديل',
+              style: TextStyle(color: AppColors.orange),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -102,26 +171,41 @@ class MethodCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: BorderSide(
-          color: isSelected ? AppColors.orange : Colors.white,
-          width: 2,
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: whiteCardDecoration(
+          isSelected ? AppColors.orange : Colors.white,
         ),
-      ),
-      child: ListTile(
-        onTap: onTap,
-        leading: Icon(
-          icon,
-          color: isSelected ? AppColors.orange : AppColors.muted,
-        ),
-        title: Text(title),
-        subtitle: Text(subtitle),
-        trailing: Icon(
-          isSelected ? Icons.check_circle : Icons.circle_outlined,
-          color: isSelected ? AppColors.orange : AppColors.line,
+        child: Row(
+          children: [
+            IconBox(icon: icon, isActive: isSelected),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              isSelected ? Icons.check_circle : Icons.circle_outlined,
+              color: isSelected ? AppColors.orange : AppColors.line,
+            ),
+          ],
         ),
       ),
     );
