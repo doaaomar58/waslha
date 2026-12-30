@@ -14,18 +14,17 @@ class PayCubit extends Cubit<PayState> {
     emit(PayInitial(method));
   }
 
-  Future<void> pay(String orderId, int amount) async {
+    Future<void> pay(String orderId, int amount) async {
     if (state is PayLoading) return;
     final method = state.method;
 
-    if (method == PaymentMethod.cash) {
-      emit(PaySuccess(method));
-      return;
-    }
-
     emit(PayLoading(method));
     try {
-      await _paymentRepository.startElectronicPayment(orderId, amount);
+      if (method == PaymentMethod.cash) {
+        await _paymentRepository.createCashPayment(orderId, amount);
+      } else {
+        await _paymentRepository.startElectronicPayment(orderId, amount);
+      }
       emit(PaySuccess(method));
     } catch (e) {
       emit(PayFailure(method));

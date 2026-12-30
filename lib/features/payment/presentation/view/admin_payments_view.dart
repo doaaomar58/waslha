@@ -124,6 +124,8 @@ class AdminPaymentsView extends StatelessWidget {
       PaymentStatus.pending => 'معلّق',
       PaymentStatus.refunded => 'مُسترجع',
       PaymentStatus.failed => 'فشل',
+      PaymentStatus.collected => 'مع السائق',
+      PaymentStatus.received => 'تم الاستلام',
     };
   }
 }

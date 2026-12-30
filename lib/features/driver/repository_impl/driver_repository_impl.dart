@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:waslha/core/utils/money_formatter.dart';
@@ -14,19 +15,20 @@ import 'package:waslha/features/orders/data/order_model.dart';
 import 'package:waslha/features/tracking/data/driver_location.dart';
 
 class DriverRepositoryImpl implements DriverRepository {
-  final Map<String, bool> _availability = {};
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  String _driverName = '';
   final List<Order> _route = List<Order>.of(DriverMockData.route);
   final Set<String> _checked = {};
   final Map<String, int> _received = {};
   final List<DriverNotification> _notifications = [];
   final StreamController<DriverHome> _home =
-  StreamController<DriverHome>.broadcast();
+      StreamController<DriverHome>.broadcast();
   final StreamController<DriverRoute> _driverRoute =
-  StreamController<DriverRoute>.broadcast();
+      StreamController<DriverRoute>.broadcast();
   final StreamController<DriverCollection> _collection =
-  StreamController<DriverCollection>.broadcast();
+      StreamController<DriverCollection>.broadcast();
   final StreamController<List<DriverNotification>> _notificationsStream =
-  StreamController<List<DriverNotification>>.broadcast();
+      StreamController<List<DriverNotification>>.broadcast();
 
   DriverStatus _status = DriverStatus.unavailable;
   DriverLocation? lastLocation;
@@ -41,6 +43,9 @@ class DriverRepositoryImpl implements DriverRepository {
 
   @override
   Stream<DriverHome> watchHome(String driverId) async* {
+    final user = await _firestore.collection('users').doc(driverId).get();
+    _driverName = user.data()!['name'] as String;
+    await _saveAvailability(driverId, _snapshot().isAvailable);
     yield _snapshot();
     yield* _home.stream;
   }
@@ -70,20 +75,22 @@ class DriverRepositoryImpl implements DriverRepository {
 
   @override
   Future<void> setAvailable(String driverId, bool available) async {
-    _availability[driverId] = available;
     _stopTimers();
     if (!available) {
       _change(DriverStatus.unavailable);
+      await _saveAvailability(driverId, false);
       return;
     }
     if (!await _canUseLocation()) {
       _change(DriverStatus.locationOff);
+      await _saveAvailability(driverId, false);
       return;
     }
+    await _saveAvailability(driverId, true);
     _search();
     _locationTimer = Timer.periodic(
       Duration(seconds: 15),
-          (_) => _sendLocation(driverId),
+      (_) => _sendLocation(driverId),
     );
     unawaited(_sendLocation(driverId));
   }
@@ -142,10 +149,10 @@ class DriverRepositoryImpl implements DriverRepository {
 
   @override
   Future<void> reportCashDifference(
-      String orderId,
-      int receivedAmount,
-      String reason,
-      ) async {
+    String orderId,
+    int receivedAmount,
+    String reason,
+  ) async {
     final order = _route.firstWhere((order) => order.id == orderId);
     if (receivedAmount < 0 || receivedAmount >= order.amount) {
       throw Exception('أدخلي مبلغاً أقل من المطلوب');
@@ -187,9 +194,9 @@ class DriverRepositoryImpl implements DriverRepository {
 
   @override
   Future<void> navigateToCurrent(String driverId) async {
-    final current = _routeSnapshot()
-        .stops
-        .where((stop) => stop.state == StopState.current);
+    final current = _routeSnapshot().stops.where(
+      (stop) => stop.state == StopState.current,
+    );
     if (current.isEmpty) {
       throw Exception('لا توجد محطة حالية');
     }
@@ -205,6 +212,12 @@ class DriverRepositoryImpl implements DriverRepository {
 
   int _cashInHand() =>
       _received.values.fold<int>(0, (total, value) => total + value) - _handed;
+
+  Future<void> _saveAvailability(String driverId, bool available) async {
+    await _firestore.collection('users').doc(driverId).update({
+      'isAvailable': available,
+    });
+  }
 
   void _finish(String orderId, int received) {
     if (_received.containsKey(orderId)) {
@@ -308,9 +321,10 @@ class DriverRepositoryImpl implements DriverRepository {
 
   DriverHome _snapshot() {
     return DriverHome(
-      driverName: DriverMockData.driverName,
+      driverName: _driverName,
       status: _status,
-      isAvailable: _status != DriverStatus.unavailable &&
+      isAvailable:
+          _status != DriverStatus.unavailable &&
           _status != DriverStatus.locationOff,
       offer: _status == DriverStatus.offer ? _offer() : null,
       summary: _hasRoute ? _summary() : null,
@@ -344,8 +358,9 @@ class DriverRepositoryImpl implements DriverRepository {
   }
 
   DriverCollection _collectionSnapshot() {
-    final collected =
-        _cashOrders.where((order) => _received.containsKey(order.id)).length;
+    final collected = _cashOrders
+        .where((order) => _received.containsKey(order.id))
+        .length;
     return DriverCollection(
       cashInHand: _cashInHand(),
       summaryText: 'محصّل $collected من ${_cashOrders.length} توصيلات نقدية',
@@ -389,12 +404,12 @@ class DriverRepositoryImpl implements DriverRepository {
             orderId: order.id,
             code: order.code,
             subtitle:
-            '${order.customerName} · ${DriverMockData.places[order.id]!.$1}',
+                '${order.customerName} · ${DriverMockData.places[order.id]!.$1}',
             isChecked: _checked.contains(order.id),
           ),
       ],
       checkedText:
-      '${_pending.where((o) => _checked.contains(o.id)).length} من ${_pending.length}',
+          '${_pending.where((o) => _checked.contains(o.id)).length} من ${_pending.length}',
       canConfirm: _pending.every((order) => _checked.contains(order.id)),
       isPickedUp: _pickedUp,
       current: _current(),

@@ -7,10 +7,10 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:waslha/core/theme/app_theme.dart';
 import 'package:waslha/features/admin/repository_impl/admin_repository_impl.dart';
+import 'package:waslha/features/auth/repository_impl/auth_repository_impl.dart';
 import 'package:waslha/firebase_options.dart';
 import 'package:waslha/features/admin/repository/admin_repository.dart';
 import 'package:waslha/features/auth/repository/auth_repository.dart';
-import 'package:waslha/features/auth/repository_impl/auth_firebase_repository_impl.dart';
 import 'package:waslha/features/driver/repository/driver_repository.dart';
 import 'package:waslha/features/driver/repository_impl/driver_repository_impl.dart';
 import 'package:waslha/features/orders/repository/order_repository.dart';
@@ -31,7 +31,7 @@ void main() async {
     MultiRepositoryProvider(
       providers: [
         RepositoryProvider<AuthRepository>(
-          create: (_) => AuthFirebaseRepositoryImpl(),
+          create: (_) => AuthRepositoryImpl(),
         ),
         RepositoryProvider<OrderRepository>(
           create: (_) => OrderRepositoryImpl(),

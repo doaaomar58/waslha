@@ -8,6 +8,8 @@ enum PaymentStatus {
   paid,
   refunded,
   failed,
+  collected,
+  received,
 }
 
 class Payment {

@@ -8,4 +8,6 @@ abstract class PaymentRepository {
   Stream<PaymentsOverview> watchOverview();
 
   Future<void> confirmCashReceived(String driverId);
+
+  Future<void> createCashPayment(String orderId, int amount);
 }
