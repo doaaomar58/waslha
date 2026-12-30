@@ -7,11 +7,16 @@ import 'package:waslha/features/auth/repository/auth_repository.dart';
 class AuthRepositoryImpl implements AuthRepository {
   final firebase_auth.FirebaseAuth _firebaseAuth =
       firebase_auth.FirebaseAuth.instance;
+
   @override
   String get currentUserId =>
       firebase_auth.FirebaseAuth.instance.currentUser!.uid;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
+  @override
+  String get currentUserName =>
+      firebase_auth.FirebaseAuth.instance.currentUser?.displayName ?? '';
+      
   Future<AppUser> _loadUser(firebase_auth.User user) async {
     final document = _firestore.collection('users').doc(user.uid);
     final snapshot = await document.get();

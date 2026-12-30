@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
+import 'package:geolocator/geolocator.dart';
 import 'package:waslha/features/orders/data/order_model.dart';
 import 'package:waslha/features/orders/repository/order_repository.dart';
 
@@ -9,7 +10,7 @@ class OrderRepositoryImpl implements OrderRepository {
 
   CollectionReference<Map<String, dynamic>> get _orders =>
       _firestore.collection('orders');
-  
+
   @override
   Stream<List<Order>> watchOrders() async* {
     final userId = _auth.currentUser!.uid;
@@ -29,8 +30,8 @@ class OrderRepositoryImpl implements OrderRepository {
       ];
     });
   }
-  
-    @override
+
+  @override
   Stream<List<Order>> watchAvailableOrders() {
     return _orders
         .where('driverId', isNull: true)
@@ -55,7 +56,7 @@ class OrderRepositoryImpl implements OrderRepository {
         'driverId': _auth.currentUser!.uid,
       });
     });
-  } 
+  }
 
   @override
   Future<Order?> getOrderByCode(String code) async {
@@ -94,6 +95,37 @@ class OrderRepositoryImpl implements OrderRepository {
   @override
   Future<void> updateStatus(String id, OrderStatus status) async {
     await _orders.doc(id).update({'status': status.name});
+  }
+
+  @override
+  Future<void> saveDelivery({
+    required String orderId,
+    required DeliveryType deliveryType,
+    required String address,
+    required String note,
+    required double latitude,
+    required double longitude,
+  }) async {
+    if (address.trim().isEmpty) {
+      throw Exception('Address is required');
+    }
+    final fullAddress = note.trim().isEmpty ? address : '$address - $note';
+    await _orders.doc(orderId).update({
+      'deliveryType': deliveryType.name,
+      'address': fullAddress,
+      'latitude': latitude,
+      'longitude': longitude,
+    });
+  }
+
+  @override
+  Future<(double, double)> getCurrentLocation() async {
+    final permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      await Geolocator.requestPermission();
+    }
+    final position = await Geolocator.getCurrentPosition();
+    return (position.latitude, position.longitude);
   }
 
   Future<String> _loadRole(String userId) async {
