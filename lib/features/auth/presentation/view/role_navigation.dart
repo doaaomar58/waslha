@@ -98,7 +98,16 @@ Future<void> openTracking(BuildContext context) async {
     }
   }
 
+    final isWaitingDriver = orders.any(
+    (order) => order.status == OrderStatus.preparing,
+  );
   ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text('ما في طلب بالطريق حالياً')),
+    SnackBar(
+      content: Text(
+        isWaitingDriver
+            ? 'طلبك بانتظار السائق، وبتقدر تتبعه أول ما يطلع بالطريق 🛵'
+            : 'ما في طلب بالطريق حالياً',
+      ),
+    ),
   );
 }
