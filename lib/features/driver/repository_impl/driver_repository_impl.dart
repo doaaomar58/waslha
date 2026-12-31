@@ -199,6 +199,19 @@ class DriverRepositoryImpl implements DriverRepository {
     await _finish(orderId, receivedAmount);
   }
 
+   @override
+  Future<void> confirmNotDelivered(String orderId) async {
+    await _orderRepository.updateStatus(orderId, OrderStatus.cancelled);
+    _route.removeWhere((order) => order.id == orderId);
+    _driverRoute.add(_routeSnapshot());
+    _collection.add(_collectionSnapshot());
+    if (_pending.isEmpty && _status == DriverStatus.busy) {
+      _search();
+    } else {
+      _home.add(_snapshot());
+    }
+  }
+  
   @override
   Future<void> handoverCash(String driverId) async {
     _notify('سلّم المبلغ للأدمن', 'بيتحدث رصيدك بعد تأكيد الأدمن');

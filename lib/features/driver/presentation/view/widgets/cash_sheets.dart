@@ -3,67 +3,53 @@ import 'package:material_ui/material_ui.dart';
 import 'package:waslha/core/utils/money_formatter.dart';
 import 'package:waslha/features/driver/data/driver_route.dart';
 import 'package:waslha/features/driver/presentation/view/manager/collection_cubit/collection_cubit.dart';
-import 'package:waslha/features/driver/presentation/view/manager/collection_cubit/collection_state.dart';
 
 void showCashSheet(BuildContext context, CurrentDelivery delivery) {
   final cubit = context.read<CollectionCubit>();
-  final state = cubit.state;
-  final reasons = state is CollectionSuccess
-      ? state.collection.reasons
-      : <String>[];
   showModalBottomSheet(
     context: context,
-    isScrollControlled: true,
-    builder: (_) => CashSheet(
-      cubit: cubit,
-      delivery: delivery,
-      reasons: reasons,
-    ),
+    builder: (_) => CashSheet(cubit: cubit, delivery: delivery),
   );
 }
 
-class CashSheet extends StatefulWidget {
+class CashSheet extends StatelessWidget {
   final CollectionCubit cubit;
   final CurrentDelivery delivery;
-  final List<String> reasons;
 
-  const CashSheet({
-    super.key,
-    required this.cubit,
-    required this.delivery,
-    required this.reasons,
-  });
+  const CashSheet({super.key, required this.cubit, required this.delivery});
 
-  @override
-  State<CashSheet> createState() => _CashSheetState();
-}
-
-class _CashSheetState extends State<CashSheet> {
-  final _amount = TextEditingController();
-  bool _isDifferent = false;
-  String _reason = '';
-
-  @override
-  void dispose() {
-    _amount.dispose();
-    super.dispose();
-  }
-
-  void _send(Future<void> Function() action) {
+  void _send(BuildContext context, Future<void> Function() action) {
     Navigator.pop(context);
     action();
   }
 
+  Future<void> _askNotDelivered(BuildContext context) async {
+    final isConfirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('ما تم التسليم'),
+        content: Text('رح ينلغى الطلب، متأكد؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text('رجوع'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text('إلغاء الطلب'),
+          ),
+        ],
+      ),
+    );
+    if (isConfirmed == true && context.mounted) {
+      _send(context, () => cubit.confirmNotDelivered(delivery.orderId));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final delivery = widget.delivery;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        16 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.all(16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -76,50 +62,20 @@ class _CashSheetState extends State<CashSheet> {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 32),
           ),
-          if (_isDifferent) ...[
-            TextField(
-              controller: _amount,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: 'المبلغ المستلم'),
-            ),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final reason in widget.reasons)
-                  ChoiceChip(
-                    label: Text(reason),
-                    selected: _reason == reason,
-                    onSelected: (_) => setState(() => _reason = reason),
-                  ),
-              ],
-            ),
-          ],
           SizedBox(height: 12),
           ElevatedButton(
             onPressed: () => _send(
-                  () => _isDifferent
-                  ? widget.cubit.reportDifference(
-                delivery.orderId,
-                int.tryParse(_amount.text) ?? -1,
-                _reason,
-              )
-                  : delivery.isPaid
-                  ? widget.cubit.confirmDelivery(delivery.orderId)
-                  : widget.cubit
-                  .confirmCash(delivery.orderId, delivery.amount),
+              context,
+              () => delivery.isPaid
+                  ? cubit.confirmDelivery(delivery.orderId)
+                  : cubit.confirmCash(delivery.orderId, delivery.amount),
             ),
-            child: Text(
-              _isDifferent
-                  ? 'إرسال للأدمن'
-                  : delivery.isPaid
-                  ? 'تأكيد التسليم'
-                  : 'استلمت المبلغ',
-            ),
+            child: Text(delivery.isPaid ? 'تأكيد التسليم' : 'استلمت المبلغ'),
           ),
           if (!delivery.isPaid)
             TextButton(
-              onPressed: () => setState(() => _isDifferent = !_isDifferent),
-              child: Text(_isDifferent ? 'رجوع' : 'المبلغ مختلف؟'),
+              onPressed: () => _askNotDelivered(context),
+              child: Text('ما تم التسليم'),
             ),
         ],
       ),
