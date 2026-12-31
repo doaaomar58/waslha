@@ -7,7 +7,7 @@ class DriverNavBar extends StatelessWidget {
   final VoidCallback onRoute;
   final VoidCallback onNavigate;
 
-  DriverNavBar({
+  const DriverNavBar({
     super.key,
     required this.index,
     required this.onSelect,

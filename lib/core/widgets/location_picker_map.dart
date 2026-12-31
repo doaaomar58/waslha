@@ -3,7 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:waslha/core/theme/app_theme.dart';
 
-class LocationPickerMap extends StatelessWidget {
+class LocationPickerMap extends StatefulWidget {
   const LocationPickerMap({
     super.key,
     required this.initialLocation,
@@ -14,26 +14,43 @@ class LocationPickerMap extends StatelessWidget {
   final void Function(LatLng location) onLocationChanged;
 
   @override
+  State<LocationPickerMap> createState() => _LocationPickerMapState();
+}
+
+class _LocationPickerMapState extends State<LocationPickerMap> {
+  final _mapController = MapController();
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Stack(
       children: [
         FlutterMap(
+          mapController: _mapController,
           options: MapOptions(
-            initialCenter: initialLocation,
+            initialCenter: widget.initialLocation,
             initialZoom: 15,
+            onTap: (tapPosition, location) {
+              _mapController.move(location, _mapController.camera.zoom);
+            },
             onPositionChanged: (camera, hasGesture) {
-              onLocationChanged(camera.center);
+              widget.onLocationChanged(camera.center);
             },
           ),
           children: [
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.example.waslha.waslha',
+              userAgentPackageName: 'com.waslha.waslha',
             ),
             RichAttributionWidget(
-             attributions: [
-               TextSourceAttribution('OpenStreetMap contributors'),
-                          ],
+              attributions: [
+                TextSourceAttribution('OpenStreetMap contributors'),
+              ],
             ),
           ],
         ),

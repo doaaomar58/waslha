@@ -6,12 +6,11 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:waslha/core/theme/app_theme.dart';
+import 'package:waslha/features/admin/repository_impl/admin_repository_impl.dart';
+import 'package:waslha/features/auth/repository_impl/auth_repository_impl.dart';
 import 'package:waslha/firebase_options.dart';
 import 'package:waslha/features/admin/repository/admin_repository.dart';
-import 'package:waslha/features/admin/repository_impl/admin_repository_impl.dart';
 import 'package:waslha/features/auth/repository/auth_repository.dart';
-import 'package:waslha/features/auth/repository_impl/auth_firebase_repository_impl.dart';
-import 'package:waslha/features/auth/presentation/view/login_view.dart';
 import 'package:waslha/features/driver/repository/driver_repository.dart';
 import 'package:waslha/features/driver/repository_impl/driver_repository_impl.dart';
 import 'package:waslha/features/orders/repository/order_repository.dart';
@@ -22,19 +21,17 @@ import 'package:waslha/features/tracking/repository/tracking_repository.dart';
 import 'package:waslha/features/tracking/repository_impl/tracking_repository_impl.dart';
 import 'package:waslha/features/warehouses/repository/warehouse_repository.dart';
 import 'package:waslha/features/warehouses/repository_impl/warehouse_repository_impl.dart';
-
+import 'package:waslha/features/auth/presentation/view/onboarding_view.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await GoogleSignIn.instance.initialize();
   runApp(
     MultiRepositoryProvider(
       providers: [
         RepositoryProvider<AuthRepository>(
-          create: (_) => AuthFirebaseRepositoryImpl(),
+          create: (_) => AuthRepositoryImpl(),
         ),
         RepositoryProvider<OrderRepository>(
           create: (_) => OrderRepositoryImpl(),
@@ -49,8 +46,7 @@ void main() async {
           create: (_) => TrackingRepositoryImpl(),
         ),
         RepositoryProvider<DriverRepository>(
-          create: (_) => DriverRepositoryImpl(),
-        ),
+          create: (context) => DriverRepositoryImpl(context.read<OrderRepository>()),          ),
         RepositoryProvider<AdminRepository>(
           create: (_) => AdminRepositoryImpl(),
         ),
@@ -75,8 +71,8 @@ class WaslehApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: const LoginView(),
-
+       home: const OnboardingView(),
+    
     );
   }
 }

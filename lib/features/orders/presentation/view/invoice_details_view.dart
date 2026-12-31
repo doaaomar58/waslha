@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:waslha/core/theme/app_theme.dart';
 import 'package:waslha/core/utils/money_formatter.dart';
 import 'package:waslha/features/orders/data/order_model.dart';
+import 'package:waslha/features/orders/presentation/view/delivery_location_view.dart';
 
 class InvoiceDetailsView extends StatefulWidget {
   final Order order;
@@ -179,7 +180,7 @@ class _InvoiceDetailsViewState extends State<InvoiceDetailsView> {
                             child: _deliveryOptionCard(
                               title: 'عادي',
                               subtitle: 'بدون رسوم إضافية',
-                              priceLabel: 'مجاناً',
+                              priceLabel: ' ',
                               type: DeliveryType.normal,
                             ),
                           ),
@@ -256,8 +257,17 @@ class _InvoiceDetailsViewState extends State<InvoiceDetailsView> {
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton(
-                    onPressed: () {
-                      // الخطوة القادمة: الانتقال لشاشة تحديد موقع التوصيل
+                                       onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => DeliveryLocationView(
+                            order: widget.order,
+                            deliveryType: _selectedType,
+                            totalAmount: _totalAmount,
+                          ),
+                        ),
+                      );
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.ink,

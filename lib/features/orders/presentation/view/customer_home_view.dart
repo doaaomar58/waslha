@@ -82,6 +82,7 @@ class _CustomerHomeBody extends StatelessWidget {
         child: SafeArea(
           bottom: false,
           child: Stack(
+            fit: StackFit.expand,
             children: [
               SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
@@ -150,7 +151,7 @@ class _CustomerHomeBody extends StatelessWidget {
                               if (recentOrders.isNotEmpty) ...[
                                 Row(
                                   mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     const Text(
                                       'آخر الطلبات',
@@ -173,16 +174,19 @@ class _CustomerHomeBody extends StatelessWidget {
                                   ],
                                 ),
                                 const SizedBox(height: 8),
-                                ...recentOrders.take(5).map(
+                                ...recentOrders
+                                    .take(5)
+                                    .map(
                                       (order) => Padding(
-                                    padding:
-                                    const EdgeInsets.only(bottom: 12),
-                                    child: _RecentOrderTile(
-                                      order: order,
-                                      onTap: () => onOrderTap?.call(order),
+                                        padding: const EdgeInsets.only(
+                                          bottom: 12,
+                                        ),
+                                        child: _RecentOrderTile(
+                                          order: order,
+                                          onTap: () => onOrderTap?.call(order),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
                               ],
                             ],
                           );
@@ -216,10 +220,7 @@ class _HeaderSection extends StatelessWidget {
   final String customerName;
   final VoidCallback? onNotificationsTap;
 
-  const _HeaderSection({
-    required this.customerName,
-    this.onNotificationsTap,
-  });
+  const _HeaderSection({required this.customerName, this.onNotificationsTap});
 
   @override
   Widget build(BuildContext context) {
@@ -246,10 +247,7 @@ class _HeaderSection extends StatelessWidget {
             children: [
               const Text(
                 'أهلاً بيك',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.muted,
-                ),
+                style: TextStyle(fontSize: 13, color: AppColors.muted),
               ),
               Text(
                 customerName,
@@ -307,10 +305,7 @@ class _QuickActionsRow extends StatelessWidget {
   final VoidCallback? onEnterInvoiceCodeTap;
   final VoidCallback? onTrackOrderTap;
 
-  const _QuickActionsRow({
-    this.onEnterInvoiceCodeTap,
-    this.onTrackOrderTap,
-  });
+  const _QuickActionsRow({this.onEnterInvoiceCodeTap, this.onTrackOrderTap});
 
   @override
   Widget build(BuildContext context) {
@@ -400,10 +395,7 @@ class _CurrentOrderCard extends StatelessWidget {
   final Order order;
   final VoidCallback? onTap;
 
-  const _CurrentOrderCard({
-    required this.order,
-    this.onTap,
-  });
+  const _CurrentOrderCard({required this.order, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -439,10 +431,7 @@ class _CurrentOrderCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               '${order.deliveryType == DeliveryType.urgent ? 'توصيل مستعجل' : 'توصيل عادي'} • ${_formatMoney(order.amount)} ل.س',
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppColors.muted,
-              ),
+              style: const TextStyle(fontSize: 13, color: AppColors.muted),
             ),
             const SizedBox(height: 18),
             _OrderProgressTracker(activeStep: activeStep),
@@ -503,8 +492,7 @@ class _OrderProgressTracker extends StatelessWidget {
                   _steps[index],
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight:
-                    isCompleted ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: isCompleted ? FontWeight.w700 : FontWeight.w500,
                     color: isCompleted ? AppColors.ink : AppColors.muted,
                   ),
                 ),
@@ -521,10 +509,7 @@ class _RecentOrderTile extends StatelessWidget {
   final Order order;
   final VoidCallback? onTap;
 
-  const _RecentOrderTile({
-    required this.order,
-    this.onTap,
-  });
+  const _RecentOrderTile({required this.order, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -594,30 +579,26 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, bgColor, textColor) = switch (status) {
       OrderStatus.awaitingPayment => (
-      'بانتظار الدفع',
-      AppColors.yellow,
-      AppColors.yellowText,
+        'بانتظار الدفع',
+        AppColors.yellow,
+        AppColors.yellowText,
       ),
       OrderStatus.preparing => (
-      'قيد التجهيز',
-      AppColors.orangeSoft,
-      AppColors.orange,
+        'قيد التجهيز',
+        AppColors.orangeSoft,
+        AppColors.orange,
       ),
       OrderStatus.delivering => (
-      'قيد التوصيل',
-      AppColors.orangeSoft,
-      AppColors.orange,
+        'قيد التوصيل',
+        AppColors.orangeSoft,
+        AppColors.orange,
       ),
       OrderStatus.delivered => (
-      'تم التسليم',
-      AppColors.greenSoft,
-      AppColors.green,
+        'تم التسليم',
+        AppColors.greenSoft,
+        AppColors.green,
       ),
-      OrderStatus.cancelled => (
-      'ملغي',
-      AppColors.redSoft,
-      AppColors.red,
-      ),
+      OrderStatus.cancelled => ('ملغي', AppColors.redSoft, AppColors.red),
     };
 
     return Container(
@@ -717,10 +698,7 @@ class _ErrorCard extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
 
-  const _ErrorCard({
-    required this.message,
-    required this.onRetry,
-  });
+  const _ErrorCard({required this.message, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
@@ -733,7 +711,11 @@ class _ErrorCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Icon(Icons.error_outline_rounded, color: AppColors.red, size: 36),
+          const Icon(
+            Icons.error_outline_rounded,
+            color: AppColors.red,
+            size: 36,
+          ),
           const SizedBox(height: 10),
           Text(
             message,

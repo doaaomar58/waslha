@@ -7,7 +7,7 @@ import 'package:waslha/features/driver/presentation/view/manager/route_cubit/rou
 class StopBadge extends StatelessWidget {
   final RouteStop stop;
 
-  StopBadge({super.key, required this.stop});
+  const StopBadge({super.key, required this.stop});
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +29,7 @@ class StopBadge extends StatelessWidget {
 class StopTile extends StatelessWidget {
   final RouteStop stop;
 
-  StopTile({super.key, required this.stop});
+  const StopTile({super.key, required this.stop});
 
   @override
   Widget build(BuildContext context) {

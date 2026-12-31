@@ -9,7 +9,7 @@ import 'package:waslha/features/driver/repository/driver_repository.dart';
 class CollectionView extends StatelessWidget {
   final String driverId;
 
-  CollectionView({super.key, required this.driverId});
+  const CollectionView({super.key, required this.driverId});
 
   @override
   Widget build(BuildContext context) {

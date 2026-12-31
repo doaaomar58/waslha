@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:waslha/features/auth/presentation/view/manager/invite_cubit/invite_state.dart';
+import 'package:waslha/features/auth/presentation/view/role_navigation.dart';
 import 'package:waslha/features/auth/repository/auth_repository.dart';
 import 'package:waslha/features/auth/presentation/view/manager/invite_cubit/invite_cubit.dart';
 
@@ -46,9 +47,7 @@ class _InviteCodeBodyState extends State<_InviteCodeBody> {
                     .showSnackBar(SnackBar(content: Text(state.message)));
               }
               if (state is InviteSuccess) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('تم الدخول بنجاح: ${state.role}')),
-                );
+                goToRoleHome(context, state.role);
               }
             },
             builder: (context, state) {

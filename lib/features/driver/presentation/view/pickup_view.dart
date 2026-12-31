@@ -6,7 +6,7 @@ import 'package:waslha/features/driver/presentation/view/manager/route_cubit/rou
 import 'package:waslha/features/driver/presentation/view/manager/route_cubit/route_state.dart';
 
 class PickupView extends StatelessWidget {
-  PickupView({super.key});
+  const PickupView({super.key});
 
   @override
   Widget build(BuildContext context) {

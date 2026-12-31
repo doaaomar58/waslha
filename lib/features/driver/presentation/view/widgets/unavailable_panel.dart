@@ -4,7 +4,7 @@ import 'package:waslha/core/theme/app_theme.dart';
 class UnavailablePanel extends StatelessWidget {
   final VoidCallback onStart;
 
-  UnavailablePanel({super.key, required this.onStart});
+  const UnavailablePanel({super.key, required this.onStart});
 
   @override
   Widget build(BuildContext context) {
