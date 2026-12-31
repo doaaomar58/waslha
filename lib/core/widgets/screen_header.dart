@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:waslha/core/theme/app_theme.dart';
 
 class ScreenHeader extends StatelessWidget {
-  const ScreenHeader({super.key, required this.title});
+    const ScreenHeader({super.key, required this.title, this.action});
 
   final String title;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +39,7 @@ class ScreenHeader extends StatelessWidget {
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
           ),
-          const SizedBox(width: 42),
+           SizedBox(width: 42, child: action),
         ],
       ),
     );

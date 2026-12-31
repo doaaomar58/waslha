@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:waslha/core/utils/whatsapp_launcher.dart';
 import 'package:waslha/features/admin/data/invite_model.dart';
 import 'package:waslha/features/admin/presentation/view/manager/invites_cubit/invites_state.dart';
 import 'package:waslha/features/admin/repository/admin_repository.dart';
@@ -31,4 +32,11 @@ class InvitesCubit extends Cubit<InvitesState> {
     _subscription.cancel();
     return super.close();
   }
+   Future<void> shareInvite(String code) async {
+    await WhatsappLauncher.open(
+      phone: '',
+      message: 'كود دعوتك لتطبيق وصّلها: $code',
+    );
+  }
+
 }
