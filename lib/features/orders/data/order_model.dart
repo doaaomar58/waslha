@@ -46,4 +46,6 @@ class Order {
     this.driverPhone,
     
   });
+
+    bool get canBePaid => status == OrderStatus.awaitingPayment;
 }

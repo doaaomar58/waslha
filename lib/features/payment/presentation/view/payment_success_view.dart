@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:waslha/core/theme/app_theme.dart';
 import 'package:waslha/core/utils/money_formatter.dart';
 import 'package:waslha/core/widgets/gradient_background.dart';
+import 'package:waslha/features/auth/presentation/view/role_navigation.dart';
 import 'package:waslha/features/payment/presentation/view/widgets/payment_cards.dart';
 
 class PaymentSuccessView extends StatelessWidget {
@@ -58,11 +59,7 @@ class PaymentSuccessView extends StatelessWidget {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('التتبع لسا ما جهز')),
-                      );
-                    },
+                   onPressed: () => openTracking(context),
                     icon: const Icon(Icons.local_shipping_outlined),
                     label: const Text('تتبّع طلبك'),
                   ),
