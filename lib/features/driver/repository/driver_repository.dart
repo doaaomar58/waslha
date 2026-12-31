@@ -44,10 +44,6 @@ abstract class DriverRepository {
 
   Future<void> navigateToCurrent(String driverId);
 
-  Future<void> reportCashDifference(
-      String orderId,
-      int receivedAmount,
-      String reason,
-      );
+ 
   Stream<List<DriverNotification>> watchNotifications(String driverId);
 }

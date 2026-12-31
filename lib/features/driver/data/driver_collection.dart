@@ -31,7 +31,6 @@ class DriverCollection {
   final String summaryText;
   final int remaining;
   final bool canHandover;
-  final List<String> reasons;
   final List<CollectionItem> items;
   final DeliveryReceipt? receipt;
 
@@ -40,7 +39,6 @@ class DriverCollection {
     required this.summaryText,
     required this.remaining,
     required this.canHandover,
-    required this.reasons,
     required this.items,
     this.receipt,
   });

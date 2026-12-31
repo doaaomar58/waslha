@@ -27,9 +27,7 @@ class CollectionCubit extends Cubit<CollectionState> {
   Future<void> confirmNotDelivered(String orderId) =>
       _run(() => _repository.confirmNotDelivered(orderId)); 
 
-  Future<void> reportDifference(String orderId, int amount, String reason) =>
-      _run(() => _repository.reportCashDifference(orderId, amount, reason));
-
+ 
   Future<void> handover() => _run(() => _repository.handoverCash(driverId));
 
   Future<void> _run(Future<void> Function() action) async {
