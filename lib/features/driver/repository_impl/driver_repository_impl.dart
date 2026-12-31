@@ -22,6 +22,7 @@ class DriverRepositoryImpl implements DriverRepository {
   final OrderRepository _orderRepository;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   String _driverName = '';
+  String _driverPhone = '';
   String? _routeDriverId;
   List<Order> _route = [];
   Order? _offerOrder;
@@ -54,6 +55,7 @@ class DriverRepositoryImpl implements DriverRepository {
   Stream<DriverHome> watchHome(String driverId) async* {
     final user = await _firestore.collection('users').doc(driverId).get();
     _driverName = user.data()!['name'] as String;
+    _driverPhone = user.data()!['phone'] as String? ?? '';
     await _saveAvailability(driverId, _snapshot().isAvailable);
     _listenToRoute(driverId);
     yield _snapshot();
@@ -197,6 +199,19 @@ class DriverRepositoryImpl implements DriverRepository {
     await _finish(orderId, receivedAmount);
   }
 
+   @override
+  Future<void> confirmNotDelivered(String orderId) async {
+    await _orderRepository.updateStatus(orderId, OrderStatus.cancelled);
+    _route.removeWhere((order) => order.id == orderId);
+    _driverRoute.add(_routeSnapshot());
+    _collection.add(_collectionSnapshot());
+    if (_pending.isEmpty && _status == DriverStatus.busy) {
+      _search();
+    } else {
+      _home.add(_snapshot());
+    }
+  }
+  
   @override
   Future<void> handoverCash(String driverId) async {
     _notify('سلّم المبلغ للأدمن', 'بيتحدث رصيدك بعد تأكيد الأدمن');
@@ -383,7 +398,15 @@ class DriverRepositoryImpl implements DriverRepository {
         longitude: position.longitude,
         updatedAt: DateTime.now(),
       );
-      DriverMockServer.locations.add(lastLocation!);
+           for (final order in _pending) {
+        await _firestore.collection('orders').doc(order.id).update({
+          'driverLatitude': position.latitude,
+          'driverLongitude': position.longitude,
+          'driverName': _driverName,
+          'driverPhone': _driverPhone,
+          'locationUpdatedAt': FieldValue.serverTimestamp(),
+        });
+      }
     } on LocationServiceDisabledException {
       _stopTimers();
       _change(DriverStatus.locationOff);

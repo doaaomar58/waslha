@@ -37,6 +37,8 @@ abstract class DriverRepository {
   Future<void> confirmPickup(String orderId);
 
   Future<void> confirmDelivery(String orderId);
+ 
+  Future<void> confirmNotDelivered(String orderId);
 
   Future<void> confirmCashCollected(String orderId, int amount);
 

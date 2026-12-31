@@ -25,6 +25,8 @@ class Order {
   final String? address;
   final double? latitude;
   final double? longitude;
+  final String? driverName;
+  final String? driverPhone;
 
   const Order({
     required this.id,
@@ -40,5 +42,8 @@ class Order {
     this.address,
     this.latitude,
     this.longitude,
+    this.driverName,
+    this.driverPhone,
+    
   });
 }

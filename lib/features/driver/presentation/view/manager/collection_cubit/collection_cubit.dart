@@ -24,6 +24,9 @@ class CollectionCubit extends Cubit<CollectionState> {
   Future<void> confirmCash(String orderId, int amount) =>
       _run(() => _repository.confirmCashCollected(orderId, amount));
 
+  Future<void> confirmNotDelivered(String orderId) =>
+      _run(() => _repository.confirmNotDelivered(orderId)); 
+
   Future<void> reportDifference(String orderId, int amount, String reason) =>
       _run(() => _repository.reportCashDifference(orderId, amount, reason));
 

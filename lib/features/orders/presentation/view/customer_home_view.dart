@@ -435,6 +435,11 @@ class _CurrentOrderCard extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             _OrderProgressTracker(activeStep: activeStep),
+                        const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Image.asset('assets/images/box.png', width: 90),
+            ),
           ],
         ),
       ),

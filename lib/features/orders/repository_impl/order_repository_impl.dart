@@ -148,6 +148,8 @@ class OrderRepositoryImpl implements OrderRepository {
       address: data['address'] as String?,
       latitude: (data['latitude'] as num?)?.toDouble(),
       longitude: (data['longitude'] as num?)?.toDouble(),
+      driverName: data['driverName'] as String?,
+      driverPhone: data['driverPhone'] as String?,
     );
   }
 }
