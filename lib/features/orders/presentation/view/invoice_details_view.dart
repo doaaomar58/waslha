@@ -257,7 +257,7 @@ class _InvoiceDetailsViewState extends State<InvoiceDetailsView> {
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton(
-                                       onPressed: () {
+                  onPressed: !widget.order.canBePaid ? null : () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -275,8 +275,8 @@ class _InvoiceDetailsViewState extends State<InvoiceDetailsView> {
                       elevation: 0,
                       shape: const StadiumBorder(),
                     ),
-                    child: const Text(
-                      'التالي: موقع التوصيل',
+                    child:  Text(
+                      widget.order.canBePaid ? 'التالي: موقع التوصيل' : 'لا يمكن الدفع لهذا الطلب',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,

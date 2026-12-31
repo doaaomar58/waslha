@@ -7,14 +7,14 @@ class PayCubit extends Cubit<PayState> {
   final PaymentRepository _paymentRepository;
 
   PayCubit(this._paymentRepository)
-      : super(const PayInitial(PaymentMethod.electronic));
+    : super(const PayInitial(PaymentMethod.electronic));
 
   void selectMethod(PaymentMethod method) {
     if (state is PayLoading) return;
     emit(PayInitial(method));
   }
 
-    Future<void> pay(String orderId, int amount) async {
+  Future<void> pay(String orderId, int amount) async {
     if (state is PayLoading) return;
     final method = state.method;
 
@@ -27,6 +27,7 @@ class PayCubit extends Cubit<PayState> {
       }
       emit(PaySuccess(method));
     } catch (e) {
+      print('PAY ERROR: $method $e');
       emit(PayFailure(method));
     }
   }

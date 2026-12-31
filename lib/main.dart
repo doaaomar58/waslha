@@ -22,7 +22,8 @@ import 'package:waslha/features/tracking/repository_impl/tracking_repository_imp
 import 'package:waslha/features/warehouses/repository/warehouse_repository.dart';
 import 'package:waslha/features/warehouses/repository_impl/warehouse_repository_impl.dart';
 import 'package:waslha/features/auth/presentation/view/onboarding_view.dart';
-
+import 'package:waslha/features/tracking/repository/route_repository.dart';
+import 'package:waslha/features/tracking/repository_impl/route_repository_impl.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -44,6 +45,9 @@ void main() async {
         ),
         RepositoryProvider<TrackingRepository>(
           create: (_) => TrackingRepositoryImpl(),
+        ),
+        RepositoryProvider<RouteRepository>(
+          create: (_) => RouteRepositoryImpl(),
         ),
         RepositoryProvider<DriverRepository>(
           create: (context) => DriverRepositoryImpl(context.read<OrderRepository>()),          ),

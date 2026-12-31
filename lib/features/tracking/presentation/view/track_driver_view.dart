@@ -5,9 +5,9 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:waslha/core/theme/app_theme.dart';
-import 'package:waslha/core/widgets/tracking_map.dart';
 import 'package:waslha/features/tracking/presentation/view/manager/track_driver_cubit/track_driver_cubit.dart';
 import 'package:waslha/features/tracking/presentation/view/manager/track_driver_cubit/track_driver_state.dart';
+import 'package:waslha/features/tracking/presentation/view/widgets/road_route_map.dart';
 import 'package:waslha/features/tracking/repository/tracking_repository.dart';
 
 class TrackDriverView extends StatelessWidget {
@@ -252,7 +252,7 @@ class _TrackDriverBody extends StatelessWidget {
                 Expanded(
                   child: Stack(
                     children: [
-                      TrackingMap(markers: markers),
+                      RoadRouteMap(markers: markers),
                       Positioned(
                         top: 12,
                         left: 16,
