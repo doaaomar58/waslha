@@ -1,5 +1,8 @@
 import 'package:waslha/features/orders/data/order_model.dart';
 
+import '../data/order_alert.dart';
+import '../data/orders_board.dart';
+
 abstract class OrderRepository {
   Stream<List<Order>> watchOrders();
 
@@ -23,4 +26,15 @@ abstract class OrderRepository {
   });
 
   Future<(double, double)> getCurrentLocation();
+  Stream<OrdersBoard> watchBoard(OrdersFilter filter);
+  Future<Order> createOrder({
+    required String name,
+    required String phone,
+    required String amount,
+    required bool isUrgent,
+  });
+
+  Stream<List<OrderAlert>> watchAttention();
+
+  Stream<List<OrderAlert>> watchAlerts();
 }
