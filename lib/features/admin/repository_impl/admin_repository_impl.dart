@@ -65,4 +65,20 @@ class AdminRepositoryImpl implements AdminRepository {
 
     return Invite(code: code, role: role, used: false);
   }
+  @override
+  Stream<List<AppUser>> watchDrivers() {
+    return watchUsers().map(
+          (users) => users.where((user) => user.role == UserRole.driver).toList(),
+    );
+  }
+
+  @override
+  Future<void> assignOrders(List<String> orderIds, String driverId) async {
+    if (orderIds.isEmpty) {
+      throw Exception('اختاري طلباً واحداً على الأقل');
+    }
+    for (final orderId in orderIds) {
+      await assignDriver(orderId, driverId);
+    }
+  }
 }

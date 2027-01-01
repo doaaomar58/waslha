@@ -1,8 +1,13 @@
+import 'dart:math';
+
 import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:geolocator/geolocator.dart';
 import 'package:waslha/features/orders/data/order_model.dart';
 import 'package:waslha/features/orders/repository/order_repository.dart';
+
+import '../data/order_alert.dart';
+import '../data/orders_board.dart';
 
 class OrderRepositoryImpl implements OrderRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -151,5 +156,98 @@ class OrderRepositoryImpl implements OrderRepository {
       driverName: data['driverName'] as String?,
       driverPhone: data['driverPhone'] as String?,
     );
+  }
+  @override
+  Stream<OrdersBoard> watchBoard(OrdersFilter filter) {
+    return watchOrders().map((orders) {
+      bool isWaiting(Order order) =>
+          order.status == OrderStatus.preparing && order.driverId == null;
+      return OrdersBoard(
+        awaitingPaymentCount: orders
+            .where((order) => order.status == OrderStatus.awaitingPayment)
+            .length,
+        inProgressCount: orders
+            .where((order) =>
+        order.status == OrderStatus.preparing ||
+            order.status == OrderStatus.delivering)
+            .length,
+        waitingDriverCount: orders.where(isWaiting).length,
+        filter: filter,
+        orders: orders.where((order) {
+          return switch (filter) {
+            OrdersFilter.all => true,
+            OrdersFilter.waitingDriver => isWaiting(order),
+            OrdersFilter.onTheWay => order.status == OrderStatus.delivering,
+          };
+        }).toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+      );
+    });
+  }
+  @override
+  Future<Order> createOrder({
+    required String name,
+    required String phone,
+    required String amount,
+    required bool isUrgent,
+  }) async {
+    final value = int.tryParse(amount.trim()) ?? 0;
+    if (name.trim().isEmpty || phone.trim().isEmpty || value <= 0) {
+      throw Exception('أدخلي الاسم والهاتف ومبلغاً صحيحاً');
+    }
+    var code = '';
+    do {
+      code = 'TKA-${1000 + Random.secure().nextInt(9000)}';
+    } while ((await _orders.doc(code).get()).exists);
+    final order = Order(
+      id: code,
+      code: code,
+      customerName: name.trim(),
+      customerPhone: phone.trim(),
+      amount: value,
+      deliveryType: isUrgent ? DeliveryType.urgent : DeliveryType.normal,
+      status: OrderStatus.awaitingPayment,
+      createdAt: DateTime.now(),
+    );
+    await addOrder(order);
+    return order;
+  }
+
+  @override
+  Stream<List<OrderAlert>> watchAttention() {
+    return watchOrders().map((orders) {
+      final now = DateTime.now();
+      return [
+        for (final order in orders)
+          if (order.status == OrderStatus.preparing &&
+              order.driverId == null &&
+              now.difference(order.createdAt).inHours >= 1)
+            OrderAlert(title: order.code, body: 'بلا سائق منذ أكثر من ساعة')
+          else if (order.status == OrderStatus.awaitingPayment &&
+              now.difference(order.createdAt).inHours >= 24)
+            OrderAlert(title: order.code, body: 'لم يُدفع منذ أكثر من يوم'),
+      ];
+    });
+  }
+
+  @override
+  Stream<List<OrderAlert>> watchAlerts() {
+    return watchOrders().map((orders) {
+      final sorted = List<Order>.of(orders)
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return [
+        for (final order in sorted.take(20))
+          OrderAlert(
+            title: order.code,
+            body: switch (order.status) {
+              OrderStatus.awaitingPayment => 'طلب جديد بانتظار الدفع',
+              OrderStatus.preparing => 'الطلب قيد التجهيز',
+              OrderStatus.delivering => 'الطلب بالطريق',
+              OrderStatus.delivered => 'تم تسليم الطلب',
+              OrderStatus.cancelled => 'أُلغي الطلب',
+            },
+          ),
+      ];
+    });
   }
 }
