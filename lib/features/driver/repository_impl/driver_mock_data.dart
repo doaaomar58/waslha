@@ -13,7 +13,6 @@ class DriverMockData {
   static final Set<String> paidOrderIds = {'2'};
 
   static final Order offer = _order('4', 'TKA-4830', 'نور', 67500);
-  static final String offerFrom = 'مستودع المزة';
   static final String offerTo = 'المالكي';
   static final String offerDetails = 'المسافة 3.1 كم · التسليم خلال ساعتين';
 
@@ -29,9 +28,11 @@ class DriverMockData {
       createdAt: DateTime(2026, 12, 26, 9),
     );
   }
-  static final String warehouseName = 'مستودع المزة';
-  static final (double, double) warehouse = (33.5047, 36.2436);
-
+   static final List<(String, double, double)> warehouses = [
+    ('مستودع المزة', 33.5047, 36.2436),
+    ('مستودع البرامكة', 33.5095, 36.2900),
+    ('مستودع ركن الدين', 33.5420, 36.3010),
+  ];
   static final Map<String, (String, double, double)> places = {
     '1': ('المالكي', 33.5180, 36.2790),
     '2': ('الشعلان', 33.5165, 36.2905),

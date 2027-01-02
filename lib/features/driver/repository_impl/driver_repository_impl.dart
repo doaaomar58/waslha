@@ -173,8 +173,7 @@ class DriverRepositoryImpl implements DriverRepository {
     await _finish(orderId, amount);
   }
 
- 
-   @override
+  @override
   Future<void> confirmNotDelivered(String orderId) async {
     await _orderRepository.updateStatus(orderId, OrderStatus.cancelled);
     _route.removeWhere((order) => order.id == orderId);
@@ -186,7 +185,7 @@ class DriverRepositoryImpl implements DriverRepository {
       _home.add(_snapshot());
     }
   }
-  
+
   @override
   Future<void> handoverCash(String driverId) async {
     _notify('سلّم المبلغ للأدمن', 'بيتحدث رصيدك بعد تأكيد الأدمن');
@@ -373,7 +372,7 @@ class DriverRepositoryImpl implements DriverRepository {
         longitude: position.longitude,
         updatedAt: DateTime.now(),
       );
-           for (final order in _pending) {
+      for (final order in _pending) {
         await _firestore.collection('orders').doc(order.id).update({
           'driverLatitude': position.latitude,
           'driverLongitude': position.longitude,
@@ -459,6 +458,24 @@ class DriverRepositoryImpl implements DriverRepository {
     );
   }
 
+  (String, double, double) _nearestWarehouse(Order? order) {
+    final latitude = order?.latitude;
+    final longitude = order?.longitude;
+    if (latitude == null || longitude == null) {
+      return DriverMockData.warehouses.first;
+    }
+    double distance((String, double, double) warehouse) =>
+        Geolocator.distanceBetween(
+          latitude,
+          longitude,
+          warehouse.$2,
+          warehouse.$3,
+        );
+    return DriverMockData.warehouses.reduce(
+      (a, b) => distance(a) <= distance(b) ? a : b,
+    );
+  }
+
   OrderOffer _offer(Order order) {
     final minutes = (_secondsLeft ~/ 60).toString().padLeft(2, '0');
     final seconds = (_secondsLeft % 60).toString().padLeft(2, '0');
@@ -466,7 +483,7 @@ class DriverRepositoryImpl implements DriverRepository {
       code: order.code,
       amount: _due(order),
       isUrgent: order.deliveryType == DeliveryType.urgent,
-      from: DriverMockData.offerFrom,
+      from: _nearestWarehouse(_route.isEmpty ? order : _route.first).$1,
       to: order.address ?? 'العنوان لم يحدد بعد',
       details: order.customerName,
       timeLeft: '$minutes:$seconds',
@@ -508,17 +525,18 @@ class DriverRepositoryImpl implements DriverRepository {
   }
 
   DriverRoute _routeSnapshot() {
+    final warehouse = _nearestWarehouse(_route.isEmpty ? null : _route.first);
     return DriverRoute(
-      warehouseName: DriverMockData.warehouseName,
+      warehouseName: warehouse.$1,
       stops: [
         RouteStop(
           number: '',
-          title: 'استلام من ${DriverMockData.warehouseName}',
+          title: 'استلام من ${warehouse.$1}',
           subtitle: '${_route.length} طرود',
           badge: '',
           phone: '',
-          latitude: DriverMockData.warehouse.$1,
-          longitude: DriverMockData.warehouse.$2,
+          latitude: warehouse.$2,
+          longitude: warehouse.$3,
           state: _pickedUp ? StopState.done : StopState.current,
         ),
         for (final (index, order) in _route.indexed) _stop(index, order),
@@ -551,8 +569,8 @@ class DriverRepositoryImpl implements DriverRepository {
       subtitle: order.code,
       badge: 'كاش ${MoneyFormatter.format(_due(order))}',
       phone: order.customerPhone,
-      latitude: order.latitude ?? DriverMockData.warehouse.$1,
-      longitude: order.longitude ?? DriverMockData.warehouse.$2,
+      latitude: order.latitude ?? DriverMockData.warehouses.first.$2,
+      longitude: order.longitude ?? DriverMockData.warehouses.first.$3,
       state: _received.containsKey(order.id)
           ? StopState.done
           : _pickedUp && order.id == _pending.first.id
