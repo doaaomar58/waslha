@@ -6,11 +6,12 @@ import 'package:waslha/features/tracking/repository/route_repository.dart';
 
 class RouteRepositoryImpl implements RouteRepository {
   @override
-  Future<List<LatLng>> getRoadRoute(LatLng start, LatLng end) async {
+   Future<List<LatLng>> getRoadRoute(List<LatLng> stops) async {
+    final path = stops
+        .map((stop) => '${stop.longitude},${stop.latitude}')
+        .join(';');
     final url = Uri.parse(
-      'https://router.project-osrm.org/route/v1/driving/'
-      '${start.longitude},${start.latitude};'
-      '${end.longitude},${end.latitude}'
+      'https://router.project-osrm.org/route/v1/driving/$path'
       '?overview=full&geometries=geojson',
     );
     try {
@@ -24,7 +25,7 @@ class RouteRepositoryImpl implements RouteRepository {
           LatLng(point[1].toDouble(), point[0].toDouble()),
       ];
     } catch (_) {
-      return [start, end];
+      return stops;
     }
   }
 }

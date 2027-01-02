@@ -4,10 +4,54 @@ import 'package:waslha/features/payment/data/payment_model.dart';
 import 'package:waslha/features/payment/data/payments_overview.dart';
 import 'package:waslha/features/payment/repository/payment_repository.dart';
 
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:waslha/features/payment/data/payment_session.dart';
+import 'package:qistass_pay/qistass_pay.dart';
+
 class PaymentRepositoryImpl implements PaymentRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-   @override
+  static const _serverUrl = 'http://10.10.179.9:5050';
+
+  @override
+  Future<PaymentSession> createElectronicPayment(
+    String orderId,
+    int amount,
+  ) async {
+    final data = await _post('/create-payment', {
+      'order_id': orderId,
+      'amount': amount,
+    });
+    return PaymentSession(
+      url: data['redirect_url'],
+      transactionId: data['transaction_id'],
+    );
+  }
+
+  @override
+  Future<bool> isPaymentCompleted(String transactionId, int amount) async {
+    final data = await _post('/verify-payment', {
+      'transaction_id': transactionId,
+    });
+    final record = data['payment_record'];
+    return record != null &&
+        record['is_paid'] == 1 &&
+        record['amount'] == amount;
+  }
+
+  Future<Map<String, dynamic>> _post(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    final response = await http
+        .post(Uri.parse('$_serverUrl$path'), body: jsonEncode(body))
+        .timeout(Duration(seconds: 10));
+    return jsonDecode(response.body);
+  }
+
+  @override
   Future<void> createCashPayment(String orderId, int amount) async {
     final orderDocument = _firestore.collection('orders').doc(orderId);
     final order = await orderDocument.get();
@@ -29,8 +73,35 @@ class PaymentRepositoryImpl implements PaymentRepository {
   }
 
   @override
-  Future<String> startElectronicPayment(String orderId, int amount) async {
-    throw Exception('Electronic payment is not available yet');
+  Future<void> startElectronicPayment(String orderId, int amount) async {
+    final session = await createElectronicPayment(orderId, amount);
+    final result = await QistassPayCheckout.start(
+      redirectUrl: session.url,
+      callbackUrlScheme: 'waslha',
+    );
+    if (!result.completed ||
+        !await isPaymentCompleted(session.transactionId, amount)) {
+      throw Exception('Payment was not completed');
+    }
+    await _saveElectronicPayment(orderId, amount);
+  }
+
+  Future<void> _saveElectronicPayment(String orderId, int amount) async {
+    final orderDocument = _firestore.collection('orders').doc(orderId);
+    final order = await orderDocument.get();
+    final batch = _firestore.batch();
+    batch.set(_firestore.collection('payments').doc(orderId), {
+      'customerId': FirebaseAuth.instance.currentUser!.uid,
+      'customerName': order.data()!['customerName'],
+      'driverId': order.data()!['driverId'],
+      'amount': amount,
+      'method': PaymentMethod.electronic.name,
+      'status': PaymentStatus.paid.name,
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    batch.update(orderDocument, {'status': 'preparing'});
+    await batch.commit();
   }
 
   @override
@@ -82,8 +153,9 @@ class PaymentRepositoryImpl implements PaymentRepository {
 
     for (final document in snapshot.docs) {
       final data = document.data();
-      final amount =
-          ((data['collectedAmount'] ?? data['amount']) as num).toInt();      final method = PaymentMethod.values.byName(data['method'] as String);
+      final amount = ((data['collectedAmount'] ?? data['amount']) as num)
+          .toInt();
+      final method = PaymentMethod.values.byName(data['method'] as String);
       final status = PaymentStatus.values.byName(data['status'] as String);
       final isToday = _isToday(data['updatedAt'] as Timestamp?);
 

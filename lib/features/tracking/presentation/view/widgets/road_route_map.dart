@@ -18,8 +18,7 @@ class RoadRouteMap extends StatelessWidget {
     }
     return BlocProvider(
       create: (context) => RouteCubit(context.read<RouteRepository>())
-        ..loadRoute(markers.first.point, markers.last.point),
-      child: BlocBuilder<RouteCubit, RouteState>(
+        ..loadRoute([for (final marker in markers) marker.point]),      child: BlocBuilder<RouteCubit, RouteState>(
         builder: (context, state) => TrackingMap(
           markers: markers,
           routePoints: state is RouteLoaded ? state.points : null,
