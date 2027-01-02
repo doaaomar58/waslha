@@ -7,7 +7,6 @@ import 'package:waslha/core/utils/money_formatter.dart';
 import 'package:waslha/features/driver/data/driver_collection.dart';
 import 'package:waslha/features/driver/data/driver_home.dart';
 import 'package:waslha/features/driver/repository_impl/driver_mock_data.dart';
-import 'package:waslha/features/driver/repository_impl/driver_mock_server.dart';
 import 'package:waslha/features/driver/data/driver_notification.dart';
 import 'package:waslha/features/driver/data/driver_route.dart';
 import 'package:waslha/features/driver/repository/driver_repository.dart';
@@ -174,31 +173,7 @@ class DriverRepositoryImpl implements DriverRepository {
     await _finish(orderId, amount);
   }
 
-  @override
-  Future<void> reportCashDifference(
-    String orderId,
-    int receivedAmount,
-    String reason,
-  ) async {
-    final order = _route.firstWhere((order) => order.id == orderId);
-    if (receivedAmount < 0 || receivedAmount >= _due(order)) {
-      throw Exception('أدخلي مبلغاً أقل من المطلوب');
-    }
-    if (reason.isEmpty) {
-      throw Exception('اختاري السبب');
-    }
-    await _collectPayment(orderId, receivedAmount);
-    DriverMockServer.alerts.add(
-      AdminAlert(
-        orderCode: order.code,
-        receivedAmount: receivedAmount,
-        reason: reason,
-      ),
-    );
-    _notify('أُرسل تنبيه للأدمن', '${order.code} · $reason');
-    await _finish(orderId, receivedAmount);
-  }
-
+ 
    @override
   Future<void> confirmNotDelivered(String orderId) async {
     await _orderRepository.updateStatus(orderId, OrderStatus.cancelled);
@@ -519,7 +494,6 @@ class DriverRepositoryImpl implements DriverRepository {
       summaryText: 'محصّل $collected من ${_route.length} توصيلات نقدية',
       remaining: _pending.fold<int>(0, (total, order) => total + _due(order)),
       canHandover: _cashInHand() > 0,
-      reasons: DriverMockData.differenceReasons,
       receipt: _receipt,
       items: [
         for (final order in _route)
