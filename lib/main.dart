@@ -8,6 +8,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:waslha/core/theme/app_theme.dart';
 import 'package:waslha/features/admin/repository_impl/admin_repository_impl.dart';
 import 'package:waslha/features/auth/repository_impl/auth_repository_impl.dart';
+import 'package:waslha/features/orders/presentation/view/admin_orders_view.dart';
+import 'package:waslha/features/orders/presentation/view/order_details_view.dart';
 import 'package:waslha/firebase_options.dart';
 import 'package:waslha/features/admin/repository/admin_repository.dart';
 import 'package:waslha/features/auth/repository/auth_repository.dart';
@@ -24,6 +26,9 @@ import 'package:waslha/features/warehouses/repository_impl/warehouse_repository_
 import 'package:waslha/features/auth/presentation/view/onboarding_view.dart';
 import 'package:waslha/features/tracking/repository/route_repository.dart';
 import 'package:waslha/features/tracking/repository_impl/route_repository_impl.dart';
+
+import 'features/admin/repository_impl/mock_admin_repository_impl.dart';
+import 'features/orders/repository_impl/mock_order_repository_impl.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -35,7 +40,7 @@ void main() async {
           create: (_) => AuthRepositoryImpl(),
         ),
         RepositoryProvider<OrderRepository>(
-          create: (_) => OrderRepositoryImpl(),
+          create: (_) => MockOrderRepositoryImpl(),
         ),
         RepositoryProvider<WarehouseRepository>(
           create: (_) => WarehouseRepositoryImpl(),
@@ -52,7 +57,7 @@ void main() async {
         RepositoryProvider<DriverRepository>(
           create: (context) => DriverRepositoryImpl(context.read<OrderRepository>()),          ),
         RepositoryProvider<AdminRepository>(
-          create: (_) => AdminRepositoryImpl(),
+          create: (_) => MockAdminRepositoryImpl(),
         ),
       ],
       child: const WaslehApp(),
@@ -76,7 +81,7 @@ class WaslehApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
        home: const OnboardingView(),
-    
+
     );
   }
 }

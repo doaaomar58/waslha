@@ -11,4 +11,8 @@ abstract class AdminRepository {
   Stream<List<Invite>> watchInvites();
 
   Future<Invite> createInvite(UserRole role);
+
+  Stream<List<AppUser>> watchDrivers();
+
+  Future<void> assignOrders(List<String> orderIds, String driverId);
 }
