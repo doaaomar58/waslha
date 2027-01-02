@@ -1,7 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:waslha/features/admin/presentation/view/admin_account_view.dart';
+import 'package:waslha/features/admin/presentation/view/dispatch_view.dart';
 import 'package:waslha/features/admin/presentation/view/management_view.dart';
+import 'package:waslha/features/orders/presentation/view/admin_orders_view.dart';
 import 'package:waslha/features/warehouses/presentation/view/manager/warehouses_cubit/warehouses_cubit.dart';
 import 'package:waslha/features/warehouses/repository/warehouse_repository.dart';
 
@@ -13,7 +15,7 @@ class AdminHomeView extends StatefulWidget {
 }
 
 class _AdminHomeViewState extends State<AdminHomeView> {
-  int _index = 2;
+  int _index = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -21,8 +23,12 @@ class _AdminHomeViewState extends State<AdminHomeView> {
       create: (context) =>
           WarehousesCubit(context.read<WarehouseRepository>()),
       child: Scaffold(
-        body: _index == 3 ? AdminAccountView() : ManagementView(),
-        bottomNavigationBar: NavigationBar(
+        body: [
+          AdminOrdersView(),
+          DispatchView(),
+          ManagementView(),
+          AdminAccountView(),
+        ][_index],        bottomNavigationBar: NavigationBar(
           selectedIndex: _index,
           onDestinationSelected: (index) {
             if (index < 2) {

@@ -1,6 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:waslha/core/theme/app_theme.dart';
+import 'package:waslha/features/admin/presentation/view/admin_roles_view.dart';
+import 'package:waslha/features/orders/presentation/view/alerts_view.dart';
+import 'package:waslha/features/payment/presentation/view/admin_payments_view.dart';
 import 'package:waslha/features/warehouses/presentation/view/manager/warehouses_cubit/warehouses_cubit.dart';
 import 'package:waslha/features/warehouses/presentation/view/warehouses_view.dart';
 
@@ -10,8 +13,7 @@ class ManagementView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<WarehousesCubit>();
-    void soon() => ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('قريباً')));
+   
     return Scaffold(
       appBar: AppBar(title: Text('الإدارة')),
       body: GridView.count(
@@ -20,8 +22,14 @@ class ManagementView extends StatelessWidget {
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
         children: [
-          _card(Icons.wallet, 'المدفوعات', soon),
-          _card(Icons.warning_amber, 'تحتاج تدخل', soon),
+                   _card(Icons.wallet, 'المدفوعات', () {
+            Navigator.push(context,
+                MaterialPageRoute(builder: (_) => AdminPaymentsView()));
+          }),
+          _card(Icons.warning_amber, 'تحتاج تدخل', () {
+            Navigator.push(context,
+                MaterialPageRoute(builder: (_) => AlertsView(isAttention: true)));
+          }),
           _card(Icons.warehouse_outlined, 'المستودعات', () {
             Navigator.push(
               context,
@@ -33,8 +41,10 @@ class ManagementView extends StatelessWidget {
               ),
             );
           }),
-          _card(Icons.group_outlined, 'الأدوار والدعوات', soon),
-        ],
+          _card(Icons.group_outlined, 'الأدوار والدعوات', () {
+            Navigator.push(context,
+                MaterialPageRoute(builder: (_) => AdminRolesView()));
+          }),        ],
       ),
     );
   }
