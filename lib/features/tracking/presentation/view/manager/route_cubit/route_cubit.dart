@@ -8,8 +8,8 @@ class RouteCubit extends Cubit<RouteState> {
 
   RouteCubit(this._repository) : super(RouteLoading());
 
-  Future<void> loadRoute(LatLng start, LatLng end) async {
-    final points = await _repository.getRoadRoute(start, end);
+  Future<void> loadRoute(List<LatLng> stops) async {
+    final points = await _repository.getRoadRoute(stops);   
     if (!isClosed) {
       emit(RouteLoaded(points));
     }
