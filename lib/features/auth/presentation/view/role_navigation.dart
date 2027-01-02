@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:waslha/features/admin/presentation/view/admin_roles_view.dart';
+import 'package:waslha/features/admin/presentation/view/admin_home_view.dart';
 import 'package:waslha/features/auth/data/app_user.dart';
 import 'package:waslha/features/auth/repository/auth_repository.dart';
 import 'package:waslha/features/driver/presentation/view/driver_home_view.dart';
@@ -21,7 +21,7 @@ void goToRoleHome(BuildContext context, UserRole role) {
 
 Widget _homeFor(BuildContext context, UserRole role) {
   if (role == UserRole.admin) {
-    return const AdminRolesView();
+    return  AdminHomeView();
   }
   if (role == UserRole.driver) {
         return DriverHomeView(
