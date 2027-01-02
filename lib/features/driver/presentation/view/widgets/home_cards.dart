@@ -61,6 +61,7 @@ class RouteSummaryCard extends StatelessWidget {
             'نقدي للتحصيل: ${MoneyFormatter.format(summary.cashTotal)}',
             style: white,
           ),
+          SizedBox(height:12),
           ElevatedButton(
             onPressed: () => Navigator.push(
               context,

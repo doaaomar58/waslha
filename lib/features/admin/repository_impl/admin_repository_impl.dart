@@ -45,8 +45,11 @@ class AdminRepositoryImpl implements AdminRepository {
   }
 
   @override
-  Future<void> assignDriver(String orderId, String driverId) async {}
-
+  Future<void> assignDriver(String orderId, String driverId) async {
+    await _firestore.collection('orders').doc(orderId).update({
+      'driverId': driverId,
+    });
+  }
   @override
   Future<Invite> createInvite(UserRole role) async {
     const characters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
