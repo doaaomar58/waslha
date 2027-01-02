@@ -50,6 +50,8 @@ dependencies:
   lottie: ^3.8.2
   cloud_firestore: ^7.3.0
   http: ^1.7.0
+  qistass_pay:
+    git: https://github.com/Qistasscorp/qistass-pay-flutter
   
 dev_dependencies:
   flutter_test:

@@ -27,6 +27,7 @@ class PayCubit extends Cubit<PayState> {
       }
       emit(PaySuccess(method));
     } catch (e) {
+      print('PAY ERROR: $e');
       emit(PayFailure(method));
     }
   }
